@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "api": false,
+      "worker": false,
+      "landing": false
+    }
+  },
+  "installCommand": "pnpm install",
+  "buildCommand": "pnpm --filter @devrefract/web build",
+  "outputDirectory": "apps/web/dist",
+  "framework": "vite",
+  "ignoreCommand": "npx turbo-ignore"
+}
