@@ -1,0 +1,24 @@
+{
+  "name": "devrefract",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "pnpm -r run typecheck",
+    "build": "pnpm -r run build",
+    "test": "pnpm --filter @devrefract/engine test && pnpm --filter @devrefract/github test && pnpm --filter @devrefract/database test && pnpm --filter @devrefract/api test && pnpm --filter @devrefract/worker test",
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:product": "pnpm --filter @devrefract/engine exec vitest run src/smoke/runProductSmoke.test.ts",
+    "seed:local": "pnpm --filter @devrefract/database exec vitest run src/seedLocal.test.ts",
+    "dev:web": "pnpm --filter @devrefract/web dev",
+    "dev:api": "pnpm --filter @devrefract/api dev",
+    "dev:worker": "pnpm --filter @devrefract/worker dev"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.2.0"
+  }
+}

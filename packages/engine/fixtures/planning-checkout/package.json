@@ -1,0 +1,10 @@
+{
+  "name": "planning-checkout-fixture",
+  "private": true,
+  "dependencies": {
+    "react": "^18.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

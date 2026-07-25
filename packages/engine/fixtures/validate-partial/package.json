@@ -1,0 +1,7 @@
+{
+  "name": "validate-partial",
+  "private": true,
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

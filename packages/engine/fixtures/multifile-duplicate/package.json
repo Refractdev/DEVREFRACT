@@ -1,0 +1,5 @@
+{
+  "name": "multifile-duplicate-fixture",
+  "private": true,
+  "scripts": { "typecheck": "tsc --noEmit" }
+}
