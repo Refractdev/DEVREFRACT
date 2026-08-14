@@ -14,10 +14,10 @@
 2. **[`product/FOUNDATION_LOCKS.md`](./product/FOUNDATION_LOCKS.md)** — locked founder decisions index.
 3. **Product / mechanism contracts** in [`product/`](./product/) — binding; subordinate to Blueprint.
 4. **[`CURRENT_PRODUCT.md`](./CURRENT_PRODUCT.md)** — what the **implemented** app does today (Auth, install gate, stack). Wins over stale experience notes on Auth/Install.
-5. **[`architecture/`](./architecture/)** — V2 engineering: Engine, monorepo, schema, GitHub App, execution plan.
+5. **[`architecture/`](./architecture/)** — V2 engineering: Engine, monorepo, schema, GitHub integration, execution plan.
 6. **[`design/`](./design/)** — visual & UX contract + voice.
 7. **[`experience/`](./experience/)** — IA, flows, interface specs (subordinate to Blueprint + design).
-8. **[`site/`](./site/)** — public marketing / docs site copy (plain language).
+8. **[`site/COPY.md`](./site/COPY.md)** — public marketing / docs site copy (single source).
 9. **[`planning/`](./planning/)** — migration / historical implementation sequencing. Does not redefine product law.
 10. **[`archive/`](./archive/)** — historical / conflicting docs. **Non-authoritative**.
 

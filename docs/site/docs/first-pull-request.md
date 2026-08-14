@@ -1,36 +1,33 @@
-# Your first pull request
+# Your first refactor
 
 ## Before you start
 
-- Account created  
-- GitHub App installed  
-- At least one repo selected in DevRefract  
-- Repo is React / TypeScript-friendly (our first focus)
+- Refract account created  
+- GitHub connected  
+- At least one repo selected  
+- Repo is React / TypeScript (our first focus)
 
 ## Steps
 
-1. Open a branch and make a change (or use an existing PR).  
-2. Open the pull request on GitHub.  
-3. Find the **DevRefract** Check under Checks.  
-4. Wait until it finishes — **pending is not “passed.”**  
-5. Read the Check summary and the one PR comment.  
+1. Make a change and open a pull request.  
+2. Wait for Refract — **still working is not “done.”**  
+3. Read the result.
 
-## If you see “fix ready”
+## If a refactor is ready
 
-1. Open the Check actions.  
-2. Click **Accept**.  
-3. Wait for the bot commit on your branch.  
-4. Wait for the Check to run again.  
-5. Merge when you are satisfied — you stay in control.
+1. Approve it.  
+2. Refract applies the change to the branch.  
+3. It looks again.  
+4. You ship when you’re ready. You stay in control.
 
-## If you see “needs judgment”
+## If it asks you to look
 
-We found something we will not auto-fix. Read the explanation. Fix by hand or adjust the change. There is no Accept for that item.
+It found something it will not change automatically. Read the explanation. There is no approve for that item.
 
-## If you see an error
+## If something went wrong
 
-Something failed on our side or in analysis. Retry by pushing a new commit or re-running when available. We will not show a fake green result.
+We’ll say so. Push a small commit to try again. We will not show a fake success.
 
-## After merge
+## After
 
-Over time, the web Overview can show whether risky patterns were avoided. Early on you may see “not enough history yet.” That is honest, not broken.
+Over time, Overview can show whether the code actually got cleaner. Early on you may see “not enough history yet.” That is honest, not broken.

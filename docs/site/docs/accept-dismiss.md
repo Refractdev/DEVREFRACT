@@ -1,33 +1,29 @@
-# Accept and dismiss
+# Approve or dismiss
 
 ## Where this happens
 
-**On GitHub** — on the DevRefract Check — not as the main button in the web app.
+Next to the code — on the Refract result — not as the main button in the website.
 
-Why: the people merging the PR already live in GitHub. Accept should be one click next to the result.
+## Approve
 
-## Accept
+1. Open the Refract result.  
+2. Approve when a refactor is ready.  
+3. Refract applies the change to the branch.  
+4. It looks again.  
+5. You ship when you’re ready.
 
-1. Open the DevRefract Check.  
-2. Choose **Accept** when a fix is ready.  
-3. DevRefract commits the fix to the PR branch (as the App).  
-4. The Check runs again on the new commit.  
-5. You review the commit like any other change, then merge when ready.
-
-Accept is not “auto-merge.” You still own the merge button.
+Approve is not auto-merge. You still ship.
 
 ## Dismiss
 
-Use when you understand the finding and choose not to apply the fix (or not to act on it).  
-Dismiss is for judgment, not for hiding a broken Check forever when the issue is real — use it when you deliberately disagree.
+Use when you understand the note and choose not to apply it.
 
-## When Accept is unavailable
+## When approve is unavailable
 
-- **Needs judgment** — we will not invent a fix  
-- **Error** — analysis failed; retry later  
-- **No fix packaged** — we reported something without a safe auto-change  
+- Refract will not invent a refactor  
+- Analysis failed  
+- Something was reported without a safe automatic change  
 
-## Web app role
+## The website
 
-The website shows history, repos, and setup.  
-It does **not** replace Accept on the Check for day-to-day PR work.
+History, repos, and setup. Not a second approve inbox.

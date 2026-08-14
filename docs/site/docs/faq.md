@@ -2,48 +2,51 @@
 
 ## Product
 
-**What is DevRefract?**  
-A pull request review tool that looks for risky changes (especially common in AI-assisted code) and can offer a one-click Accept fix on GitHub Checks.
+**What is Refract?**  
+An app that refactors AI-generated code — cleaner, more organized, production-ready. You approve every change.
 
-**Is this an AI chatbot for code review?**  
-No. Analysis is a fixed engine. We do not charge you per chat message for the core review.
+**Is Refract a GitHub App?**  
+No. Refract is the product. You connect GitHub so it can work on your repositories.
 
-**Do I Accept fixes in the website?**  
-No. Accept (and dismiss) live on the **GitHub Check**. The website is for account, repos, and memory.
+**Is this an AI chatbot?**  
+No. It does not write creative patches.
+
+**Do I approve refactors in the website?**  
+No. You approve next to the code. The website is for account, repos, and history.
 
 ## Account and GitHub
 
 **Do I sign in with GitHub?**  
-No. The website uses **email and password**. GitHub access is only through the **GitHub App** install.
+No. Email and password for Refract. Then connect GitHub.
 
-**Why two steps — account then App?**  
-Your login and your repo access are separate on purpose. That keeps the website auth simple and GitHub permissions clear.
+**Why two steps?**  
+Your login and your repository access are different jobs.
 
-**Can I use DevRefract without installing the App?**  
-You can create an account, but product screens stay locked until the App is installed and repos are selected.
+**Can I use Refract without connecting GitHub?**  
+You can create an account. Product screens stay closed until a repository is connected.
 
-## Reviews
+## Refactors
 
-**Why is the Check still pending?**  
-Large PRs or busy queues take time. If it never finishes, see [Troubleshooting](./troubleshooting.md).
+**Why is it still working?**  
+Large changes take time. If it never finishes, see [Troubleshooting](./troubleshooting.md).
 
-**Why no Accept button?**  
-Only when we have a concrete, safe fix ready. “Needs judgment” and errors do not get Accept.
+**Why can’t I approve?**  
+Only when a concrete, safe refactor is ready. If it can’t do it safely, it explains instead.
 
-**Will you auto-merge my PR?**  
-Never. Accept only commits a fix to the branch. You merge.
+**Will you merge for me?**  
+Never. You ship.
 
 ## Billing
 
 **Is pricing live?**  
-Checkout is not live yet. See [Pricing](../pricing.md) for intended direction and honesty about status.
+Checkout is not live yet. See [Pricing](../pricing.md).
 
 ## Privacy
 
 **Do you train models on our code?**  
-See [Security and privacy](./security.md). Short version: we process code to review PRs; we are not selling your repo as training fodder.
+See [Security and privacy](./security.md). We process code to refactor it. We do not sell your repo as training data.
 
 ## Support
 
 **Something broke — where do I go?**  
-[Troubleshooting](./troubleshooting.md), then contact us with the repo name, PR number, and what you expected vs what you saw.
+[Troubleshooting](./troubleshooting.md), then contact us with the repo, what you expected, and what you saw.

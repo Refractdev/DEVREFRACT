@@ -3,7 +3,7 @@ import { Button } from "../../components/ui/Button";
 import { useSession } from "../../lib/SessionContext";
 import { GITHUB_APP_INSTALL_URL } from "../../lib/session";
 
-/** Connect GitHub App — separate from DevRefract login (no OAuth). */
+/** Connect GitHub — separate from Refract login (no OAuth). */
 export function InstallStartPage() {
   const navigate = useNavigate();
   const { session, setSession } = useSession();
@@ -27,16 +27,15 @@ export function InstallStartPage() {
         <p className="gate-brand">GITHUB</p>
         <h1>Connect GitHub</h1>
         <p className="lede">
-          Install the DevRefract GitHub App so we can review pull requests on
-          your repositories. This is not a login — your DevRefract account is
-          already signed in.
+          Connect GitHub so Refract can refactor AI-generated code in your
+          repositories. This is not a login — you&apos;re already signed in.
         </p>
         <div className="gate-actions">
           <Button variant="primary" onClick={openGitHubInstall}>
-            Install GitHub App
+            Connect GitHub
           </Button>
           <Button onClick={continueToRepos}>
-            I&apos;ve installed — choose repositories
+            I&apos;ve connected — choose repositories
           </Button>
         </div>
         <p className="gate-note">

@@ -3,7 +3,7 @@
 ## Sign up
 
 1. Open **Get started** / `/signup`.  
-2. Name, email, password (minimum length enforced in the form).  
+2. Name, email, password.  
 3. Create account.  
 
 If email confirmation is on, check your inbox before signing in.
@@ -19,14 +19,13 @@ After the link, you return through `/auth/callback` and can sign in again.
 
 ## Sign out
 
-Use **Sign out** in the app (`/logout`). That ends the session on this device.
+Use **Sign out** in the app (`/logout`).
 
 ## What this account is not
 
 - Not your GitHub login  
-- Not permission to read repos by itself — you still install the GitHub App  
+- Not permission to read repos by itself — you still **connect GitHub**
 
 ## Profile
 
-Under **Settings → Account** you can edit display details stored for the product UI.  
-Deep billing management will land here later; until then, treat plan copy as placeholder.
+Under **Settings → Account** you can edit the name we show in Refract.

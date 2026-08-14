@@ -50,12 +50,12 @@ export function SignupPage() {
 
   return (
     <AuthLayout
-      headline="Create your DevRefract account."
-      sub="Then connect the GitHub App and choose which repositories to review."
+      headline="Create your Refract account."
+      sub="Then connect GitHub and choose which repositories Refract should refactor."
     >
       <h2 className="auth-form-title">Create account</h2>
       <p className="auth-form-lede">
-        This is your DevRefract identity — separate from the GitHub App.
+        This is your Refract account. Connecting GitHub comes next.
       </p>
       <form className="auth-form" onSubmit={onSubmit}>
         <label className="field">

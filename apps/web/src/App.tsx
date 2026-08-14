@@ -32,7 +32,7 @@ import {
 } from "./pages/memoryRoutes";
 
 /**
- * Web product UI — Auth → install (GitHub App + repos) → product pages.
+ * Web product UI — Auth → connect GitHub → product pages.
  * Accept stays on GitHub. Auth is Supabase email/password (not GitHub OAuth).
  */
 export function App() {

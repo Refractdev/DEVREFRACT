@@ -1,43 +1,45 @@
-# Web app overview
+# The Refract app
 
 **Base path:** after you finish onboarding, product pages open. Until then, you stay on Connect GitHub.
+
+Refract is the app. Connecting GitHub is a step, not the identity.
 
 ## Main areas
 
 ### Overview
 
-Home after setup. Shows that repos are connected and, when there is enough history, simple trends about risky patterns avoided.  
+Home after setup. What’s connected, and later whether the code got cleaner.  
 Early accounts often see “not enough data yet” — that is intentional.
 
 ### Repositories
 
-List of repos you selected to watch. Entry point to connect or adjust GitHub scope.
+Projects you chose.
 
-### Findings / history (as available)
+### History
 
-Memory of past reviews — for learning and audits, not for Accepting a live PR. Live Accept stays on GitHub.
+Past refactors — for memory, not for approving a live change. You approve next to the code.
 
 ### Settings
 
-- **Account** — name and profile for the product  
-- **Scope / Connect GitHub** — App install and which repos are watched  
-- **Protection** (when present) — guidance for required checks  
-- Billing placeholders until Stripe is live  
+- **Account** — name and profile  
+- **Scope / Connect GitHub** — which repos Refract can see  
+- **Protection** (when present) — optional required check guidance  
+- Billing when checkout ships  
 
-## Routes you will hit during setup
+## Routes during setup
 
 | Path | Purpose |
 |------|---------|
 | `/signup`, `/login` | Email/password account |
 | `/forgot-password` | Reset link |
 | `/auth/callback` | Return from email confirm / reset |
-| `/install` | Install GitHub App |
+| `/install` | Connect GitHub |
 | `/install/repos` | Pick repositories |
 | `/install/done` | Success, then Overview |
 | `/logout` | End session |
 
-## What the web app is not
+## What this is not
 
-- Not a second Accept inbox that replaces GitHub Checks  
-- Not “log in with GitHub” for the website  
+- Not a second approve inbox  
+- Not “log in with GitHub”  
 - Not a chat with an AI about your code  

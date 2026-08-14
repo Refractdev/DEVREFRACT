@@ -1,5 +1,13 @@
 # Landing page copy
 
+> **Superseded.** Use [`COPY.md`](./COPY.md) — Home.
+>
+> The rest of this file is historical and must not ship.
+
+---
+
+# Landing page copy (historical)
+
 ---
 
 ## Meta
@@ -18,7 +26,7 @@
 - **Log in**  
 - **Get started** (primary)
 
-Footer links: Docs · Privacy · Terms · GitHub App · Contact
+Footer links: Docs · Privacy · Terms · Connect GitHub · Contact
 
 ---
 
@@ -51,7 +59,7 @@ Footer links: Docs · Privacy · Terms · GitHub App · Contact
 
 **Headline:** A calm check on every pull request  
 
-**Body:** Install the GitHub App on the repos you care about. When someone opens or updates a PR, DevRefract runs automatically.
+**Body:** Connect GitHub on the repos you care about. When someone opens or updates a PR, Refract runs.
 
 It does three things:
 
@@ -83,7 +91,7 @@ It does three things:
 **Headline:** Live in minutes  
 
 1. **Create an account** with email and password.  
-2. **Install the GitHub App** and choose repositories.  
+2. **Connect GitHub** and choose repositories.  
 3. **Open a pull request** — DevRefract posts a check.  
 
 **Note:** Installing the App is not the same as signing in. Your DevRefract login and GitHub access stay separate on purpose.

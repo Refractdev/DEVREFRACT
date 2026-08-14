@@ -1,19 +1,25 @@
 # Privacy — page copy (draft)
 
+> **Superseded.** Use [`COPY.md`](./COPY.md) — Privacy `/privacy`.
+
+---
+
+# Privacy — page copy (historical)
+
 **Status:** Placeholder until legal review. Do not publish as final without counsel.
 
 **Title:** Privacy  
 
-**Intro:** How DevRefract handles your account and code access — in plain language.
+**Intro:** How Refract handles your account and code access — in plain language.
 
 ---
 
 ## Short version
 
 - Website account: email and password.  
-- Code access: only through the GitHub App you install, on the repos you allow.  
-- We process pull request content to run reviews and show results.  
-- We do not use Accept to merge for you.  
+- Code access: you connect GitHub, on the repos you allow.  
+- We process that code to refactor it and show results.  
+- We do not merge for you.  
 
 Full detail for users: [Security and privacy (docs)](./docs/security.md).
 

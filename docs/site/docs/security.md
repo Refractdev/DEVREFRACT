@@ -1,41 +1,40 @@
 # Security and privacy
 
-Plain-language summary for users. Not a legal substitute for a privacy policy when you publish one.
+Plain-language summary for users. Not a legal substitute for a privacy policy.
+
+Refract is an app that refactors AI-generated code. GitHub is how you connect repositories.
 
 ## What we access
 
-Through the **GitHub App**, with the permissions you grant:
+After you connect GitHub, with the permissions you grant:
 
-- Pull request metadata and file contents needed to review  
-- Ability to post Checks and one summary comment  
-- Ability to push a fix commit **only after you Accept**  
+- File contents needed to refactor  
+- Ability to show one result  
+- Ability to apply a refactor **only after you approve**
 
-Website login uses **email/password** (Supabase Auth). That is separate from GitHub.
+Website login uses **email/password**. That is separate from GitHub.
 
 ## What we do not do
 
-- Ask you to “log in with GitHub” just to open the marketing site or dashboard  
-- Auto-merge pull requests  
-- Pretend a review succeeded when analysis failed  
-- Put Accept as a hidden web-only action while leaving GitHub empty  
+- Ask you to “log in with GitHub” just to open Refract  
+- Merge for you  
+- Pretend a refactor succeeded when it failed  
+- Call Refract “a GitHub App”
 
 ## Data we store
 
-Account profile, installation and repository selection, and review history needed for the product (what ran, outcomes, trends).  
-Exact retention and subprocessors belong in your published privacy policy when ready.
+Account profile, which repositories you connected, and history the product needs.
 
-## Secrets in pull requests
+## Secrets
 
-If we find credentials in a PR, that is exactly the kind of risk we try to surface.  
-Rotate anything that was exposed — including if it appeared in chat or logs during setup.
+If we find credentials, we warn. We do not rewrite them. Rotate anything that was exposed.
 
 ## Your controls
 
-- Uninstall the GitHub App  
+- Disconnect GitHub  
 - Narrow repo selection  
-- Delete or disable the DevRefract account (when account deletion is shipped, document the path here)  
-- Keep branch protection under your GitHub settings  
+- Sign out of Refract  
 
 ## Reporting a vulnerability
 
-Publish a security contact (email or form) on the site. Until then, use your normal founder contact channel and treat reports as priority.
+Email refractcode@gmail.com. Treat reports as priority.

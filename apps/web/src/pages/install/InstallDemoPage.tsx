@@ -53,12 +53,12 @@ export function InstallDemoPage() {
         <p className="gate-brand">READY</p>
         <h1>
           {watched
-            ? `DevRefract is now watching ${watched}`
+            ? `Refract is now on ${watched}`
             : "You're set up"}
         </h1>
         <p className="lede">
-          Open a pull request and DevRefract will publish a check within seconds.
-          Accept fixes on GitHub — not here.
+          Keep building. Refract will refactor AI-generated drafts when it can.
+          You approve every change.
         </p>
 
         {loading ? <LoadingState label="Checking status…" /> : null}
