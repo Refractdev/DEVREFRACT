@@ -17,7 +17,7 @@
 5. **[`architecture/`](./architecture/)** — V2 engineering: Engine, monorepo, schema, GitHub App, execution plan.
 6. **[`design/`](./design/)** — visual & UX contract + voice.
 7. **[`experience/`](./experience/)** — IA, flows, interface specs (subordinate to Blueprint + design).
-8. **[`site/`](./site/)** — public marketing / docs site copy (plain language).
+8. **[`site/COPY.md`](./site/COPY.md)** — public marketing / docs site copy (single source).
 9. **[`planning/`](./planning/)** — migration / historical implementation sequencing. Does not redefine product law.
 10. **[`archive/`](./archive/)** — historical / conflicting docs. **Non-authoritative**.
 

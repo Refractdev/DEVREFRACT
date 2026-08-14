@@ -1,5 +1,11 @@
 # Public docs hub — index copy
 
+> **Superseded.** Use [`../COPY.md`](../COPY.md) — Docs `/docs`.
+
+---
+
+# Public docs hub — index copy (historical)
+
 **Title:** Documentation  
 **Intro:** Everything you need to use DevRefract — in plain language.
 

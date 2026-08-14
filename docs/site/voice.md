@@ -1,5 +1,11 @@
 # Voice & words
 
+> **Superseded.** Use [`COPY.md`](./COPY.md) — Brand and Voice.
+
+---
+
+# Voice & words (historical)
+
 ## Sound like
 
 Calm. Direct. Honest. Built for developers who move fast and still care about merge quality.

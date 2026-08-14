@@ -1,5 +1,11 @@
 # Pricing — page copy
 
+> **Superseded.** Use [`COPY.md`](./COPY.md) — Pricing `/pricing`.
+
+---
+
+# Pricing — page copy (historical)
+
 **Title:** Pricing  
 **Intro:** Simple plans when billing ships. Today you can create an account and connect GitHub while we finish paid checkout.
 

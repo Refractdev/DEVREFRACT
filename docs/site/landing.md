@@ -1,5 +1,13 @@
 # Landing page copy
 
+> **Superseded.** Use [`COPY.md`](./COPY.md) — Home.
+>
+> The rest of this file is historical and must not ship.
+
+---
+
+# Landing page copy (historical)
+
 ---
 
 ## Meta

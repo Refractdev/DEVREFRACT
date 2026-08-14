@@ -1,5 +1,11 @@
 # Contact — page copy
 
+> **Superseded.** Use [`COPY.md`](./COPY.md) — Contact `/contact`.
+
+---
+
+# Contact — page copy (historical)
+
 **Title:** Contact  
 
 **Intro:** Questions about DevRefract, early access, or something broken on a PR.

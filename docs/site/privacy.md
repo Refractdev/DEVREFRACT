@@ -1,5 +1,11 @@
 # Privacy — page copy (draft)
 
+> **Superseded.** Use [`COPY.md`](./COPY.md) — Privacy `/privacy`.
+
+---
+
+# Privacy — page copy (historical)
+
 **Status:** Placeholder until legal review. Do not publish as final without counsel.
 
 **Title:** Privacy  

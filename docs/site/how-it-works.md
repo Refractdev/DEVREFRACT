@@ -1,5 +1,11 @@
 # How it works — page copy
 
+> **Superseded.** Use [`COPY.md`](./COPY.md) — Product `/product`.
+
+---
+
+# How it works — page copy (historical)
+
 **Nav label:** How it works  
 **Title:** How DevRefract works  
 **Intro:** From account to Accept — what happens, in order, without buzzwords.
