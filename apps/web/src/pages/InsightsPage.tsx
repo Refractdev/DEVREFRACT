@@ -76,8 +76,8 @@ export function InsightsPage({
               </ButtonLink>
             </div>
             <p className="insights-lede">
-              Connect GitHub so DevRefract can build trust history, security
-              posture, and recurring pattern signals across repositories.
+              Connect GitHub so Refract can refactor AI-generated code in your
+              repositories.
             </p>
           </div>
         </article>

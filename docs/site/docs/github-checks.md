@@ -1,37 +1,34 @@
-# GitHub Checks and comments
+# What you’ll see
 
-## What you see on a pull request
+## The result
 
-### The Check
+GitHub may show the listing name **DevRefract**. That’s GitHub’s label for the connection. The product is **Refract**.
 
-Named **DevRefract**. It can be:
+It can be:
 
-- **Pending** — still working  
-- **Success / failure / neutral** — depending on outcome (we avoid fake “all green” when something is wrong)  
-- **With actions** — when a fix is ready, **Accept** (and sometimes **Dismiss**) appear here  
+- **Still working** — wait; this is not done  
+- **Looks clear** — nothing from Refract needs you  
+- **Refactor ready** — approve if you want it  
+- **Have a look** — explanation, no automatic change  
+- **Something went wrong** — we say so; never a fake success  
 
-### The comment
+One summary comment, updated in place — not a wall of bot noise.
 
-One summary comment on the PR — not a wall of bot spam.  
-It explains what we found in human language and points you to the Check for Accept.
+## What Refract looks for
 
-## What we look for (plain language)
+Messes that show up when code is generated fast, for example:
 
-Risky changes that often show up in AI-assisted PRs, for example:
+- Data fetching mixed into the interface  
+- Copied logic  
+- Leftover state and effects that don’t clean up  
+- Credentials left in the file (warn only — we don’t rewrite secrets)
 
-- Secrets or credentials left in code  
-- Broken or unsafe auth patterns  
-- Dangerous data access  
-- Obvious logic mistakes we can prove with rules  
-
-We are **not** a general “AI code reviewer chat.” We run a fixed engine and only offer Accept when we can propose a concrete fix.
+We are **not** a chatbot reviewing your diff.
 
 ## Timing
 
-Reviews start when GitHub tells us about the PR (opened or updated).  
-Large PRs take longer. If it stalls, see [Troubleshooting](./troubleshooting.md).
+When a pull request opens or gets new commits. Large changes take longer.
 
-## Branch protection
+## Required check
 
-You can make the DevRefract Check **required** in GitHub branch rules so merges wait for a clear result.  
-That is optional and configured on GitHub (and guided later in Settings). DevRefract does not invent merge blocks without that setup.
+Optional. You set that in GitHub if you want shipping to wait. Connecting GitHub does not turn this on.

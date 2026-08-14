@@ -8,7 +8,7 @@
 
 **Title:** Contact  
 
-**Intro:** Questions about DevRefract, early access, or something broken on a PR.
+**Intro:** Questions about Refract, early teams, or something that broke.
 
 ---
 
@@ -31,7 +31,7 @@
 ## Other channels
 
 - **Docs:** start at [Getting started](./docs/getting-started.md)  
-- **GitHub App:** https://github.com/apps/devrefract  
+- **Connect GitHub:** https://github.com/apps/devrefract  
 - **Security reports:** use the Security topic (priority)
 
 ---

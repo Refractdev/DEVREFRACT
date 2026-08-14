@@ -52,7 +52,7 @@ export function LoginPage() {
     <AuthLayout>
       <h2 className="auth-form-title">Sign in</h2>
       <p className="auth-form-lede">
-        Sign in to DevRefract. Connecting the GitHub App comes next, when
+        Sign in to Refract. Connecting GitHub comes next, when
         you&apos;re ready.
       </p>
       <form className="auth-form" onSubmit={onSubmit}>
@@ -94,8 +94,7 @@ export function LoginPage() {
         <Link to="/signup">Create account</Link>
       </p>
       <p className="gate-note">
-        Account via Supabase Auth. GitHub App install is separate — no GitHub
-        login.
+        Email and password. Connecting GitHub is separate — no GitHub login.
       </p>
       <p className="auth-links" style={{ marginTop: "0.75rem" }}>
         <ButtonLink variant="ghost" to="/denied">

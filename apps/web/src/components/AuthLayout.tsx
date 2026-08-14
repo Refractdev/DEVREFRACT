@@ -3,8 +3,8 @@ import { Logo } from "./ui/Logo";
 
 export function AuthLayout({
   children,
-  headline = "Review AI-written pull requests at machine speed.",
-  sub = "DevRefract finds structural debt, proposes safe fixes, and keeps merge confidence honest.",
+  headline = "AI wrote it. Make it production-ready.",
+  sub = "Refract is the app that refactors AI-generated code — cleaner, more organized, yours to approve.",
 }: {
   children: ReactNode;
   headline?: string;

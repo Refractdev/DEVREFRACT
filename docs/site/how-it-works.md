@@ -23,11 +23,11 @@ Why separate? Logging into DevRefract and giving DevRefract access to repositori
 
 ---
 
-## 2. You install the GitHub App
+## 2. You connect GitHub
 
 After sign-in you land on **Connect GitHub**.
 
-1. Click **Install GitHub App** — opens GitHub’s install screen for DevRefract.  
+1. Click **Connect GitHub** — GitHub asks which repositories Refract can see.  
 2. Choose the account/org and the repositories you want reviewed.  
 3. Come back and click **I’ve installed — choose repositories**.  
 4. Confirm which repos DevRefract should watch.  

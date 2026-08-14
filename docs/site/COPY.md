@@ -1,13 +1,18 @@
 # Copy brief — Refract marketing site (live IA)
 
-Filled from the **shipping product** (GitHub App + web app + engine 0.16).  
-Not from the live site copy. If a slot is not in the product: **CUT**.
+**What Refract is:** an app that refactors AI-generated code — and keeps that code production-ready.
+
+Not a GitHub App. GitHub is how you connect repositories. Never lead with that. Never say “Refract is a GitHub App.”
 
 **Brand:** Refract  
-**GitHub App name if it appears:** DevRefract  
-**Install URL:** https://github.com/apps/devrefract/installations/new  
+**If GitHub’s own screen shows a name:** DevRefract (don’t fight GitHub’s listing; don’t use it as the consumer brand)  
+**Connect GitHub:** https://github.com/apps/devrefract/installations/new  
 **Contact:** refractcode@gmail.com  
-**App CTAs:** Get started → app `/signup` · Sign in → app `/login`
+**CTAs:** Get started → app `/signup` · Sign in → app `/login`
+
+**Voice:** short, concrete. No “unlock / seamless / next-gen / pipeline / AST / immune system / GitHub App.”
+
+If a slot is not in the product: **CUT**.
 
 ---
 
@@ -21,27 +26,27 @@ Not from the live site copy. If a slot is not in the product: **CUT**.
 |------|------|
 | Logo | Refract → `/` |
 | Home | **CUT** (logo already goes home) |
-| Features ▾ | **Keep**, rename items (below) |
+| Features ▾ | **Keep**, items below |
 | Pricing | Pricing |
 | Docs | Docs |
 | Sign in | Sign in → app `/login` |
 | Get started | Get started → app `/signup` |
 
-Right side: **both**. Sign in + Get started.
+Right side: **both**.
 
-**Features dropdown** (title ≤ ~20 chars)
+**Features dropdown**
 
 | Current | Title | One-line desc | Live / Soon / CUT |
 |---------|--------|----------------|-------------------|
-| Pipeline | On GitHub | Cleans AI-generated code on the pull request. You approve. | **Live** |
+| Pipeline | Refactor | Turns AI-generated code into cleaner code. | **Live** |
 | Security | Security | Warns if credentials or dangerous code show up. Does not rewrite them. | **Live** (warn only) |
-| Analytics | Over time | After enough pull requests, you can see what got cleaner. | **Live** (no vanity stats) |
-| MCP + CLI | — | — | **CUT** (not in the product) |
-| Govern | — | — | **CUT** (not in the product; do not mark Soon) |
+| Analytics | Over time | After enough work, you can see what got cleaner. | **Live** (no vanity stats) |
+| MCP + CLI | — | — | **CUT** |
+| Govern | — | — | **CUT** (do not mark Soon) |
 
 **Notes**  
-True: email+password app, GitHub App, Accept on the GitHub Check.  
-Not true: MCP, CLI, Govern, a “pipeline” product name (UI never says that). Keep the hash `#pipeline` if the layout requires it; the label is **On GitHub**.
+True: Refract is the app. It refactors when the change is safe; you approve.  
+Not true: Refract = GitHub App. Keep hash `#pipeline` if the layout needs it; the label is **Refactor**.
 
 ---
 
@@ -50,33 +55,32 @@ Not true: MCP, CLI, Govern, a “pipeline” product name (UI never says that). 
 **Copy**
 
 **Brand line**  
-The step after AI writes the code.
+The app that refactors AI-generated code.
 
 **Product**  
 Product · Pricing  
-CUT: Changelog, Roadmap, Home (redundant)
+CUT: Changelog, Roadmap, Home
 
 **Resources**  
 Docs · Help · Contact  
 CUT: Status, API Reference
 
 **Connect**  
-CUT: Discord, X, Instagram (no presence in the product)  
-Replace with: Install on GitHub → `https://github.com/apps/devrefract/installations/new`  
-GitHub (org/repo) only if you want a public code link; otherwise CUT.
+CUT: Discord, X, Instagram  
+Replace with: Connect GitHub → `https://github.com/apps/devrefract/installations/new`  
+(Label is **Connect GitHub**, never “Install GitHub App.”)
 
 **Tutorials**  
-**CUT** the whole column (those 6 links are not product docs).
+**CUT** the column.
 
 **Legal**  
 © Refract. Privacy · Terms
 
 **Stack line**  
-React and TypeScript on GitHub.
+Built for React and TypeScript.
 
 **Notes**  
-True: GitHub-only, React/TS first.  
-Not true: public status board, public API, social channels, tutorial library.
+GitHub is where your code lives. It is not the product name.
 
 ---
 
@@ -84,10 +88,10 @@ Not true: public status board, public API, social channels, tutorial library.
 
 **Copy**
 
-- **Title:** Refract — AI-generated code, production-ready  
-- **Description:** Refract takes code written with AI and turns it into cleaner software you can maintain. On GitHub. You approve every change.  
-- **OG title:** AI-generated code, production-ready  
-- **OG description:** The step after generate. You approve. Refract never rewrites your project on its own.
+- **Title:** Refract — Refactor AI-generated code  
+- **Description:** Refract is the app that turns code written with AI into cleaner, production-ready software you can actually maintain.  
+- **OG title:** Refactor AI-generated code  
+- **OG description:** AI writes the first draft. Refract makes it production-ready.
 
 ---
 
@@ -97,14 +101,14 @@ Not true: public status board, public API, social channels, tutorial library.
 
 **Copy**
 
-- **Eyebrow:** The step after AI writes the code  
+- **Eyebrow:** The app that refactors AI-generated code  
 - **Headline:** AI-generated code, production-ready.  
-- **Subhead:** Refract reads the project, pulls the mess out of the screens, and prepares a cleanup you approve on GitHub.  
+- **Subhead:** Refract reads the project, refactors the mess, and gives you cleaner code — organized, consistent, and easier to keep.  
 - **Primary CTA:** Get started → app `/signup`  
 - **Secondary CTA:** See how it works → `/product`  
-- **Trust line:** You approve every change. Refract never merges for you.
+- **Trust line:** You approve every change. Refract never rewrites your project on its own.
 
-**Hero visual** — real cleanup (`fetch` inside a component → same-file hook).  
+**Hero visual** — a real refactor the product does (`fetch` inside a component → a hook).  
 File: `src/components/ProductTeaser.tsx`
 
 **BEFORE**
@@ -143,8 +147,8 @@ function useProductTeaserData(productId: string) {
 ```
 
 **Notes**  
-True: this is a cleanup the product actually applies when it is safe, after Accept on GitHub.  
-Not true: dashboard, terminal, “gate blocked” as the hero. Do not show a fake CLI.
+True: this is a refactor Refract can apply when it’s safe, after you approve.  
+Not true: the product is “a GitHub App.” Don’t put GitHub chrome in the hero.
 
 ---
 
@@ -163,12 +167,11 @@ Keep. One sentence. No body.
 **Copy**
 
 - **Number:** 1  
-- **Title:** On the pull request  
-- **Description:** Connect GitHub. Open a pull request like you already do. Refract reads the change in the context of the project. If a cleanup is safe, you approve it there — not in a second inbox.  
-- **Link label:** See the product → `/product#pipeline`  
-  (Do not label the link “Pipeline →”)
+- **Title:** It refactors the draft  
+- **Description:** Refract looks at the project, finds the leftovers of fast generation, and turns them into cleaner code. When the refactor is safe, you approve it. When it isn’t, you get an explanation — not a reckless rewrite.  
+- **Link label:** See the product → `/product#pipeline`
 
-**Diff** — different from hero. Real cleanup: timer with no cleanup.
+**Diff** — different from hero. Real refactor: timer with no cleanup.
 
 File: `src/components/Ticker.tsx`
 
@@ -198,8 +201,8 @@ export function Ticker() {
 ```
 
 **Notes**  
-True: GitHub Check + one comment; Accept / Dismiss on the check; bot commit only after Accept.  
-Not true: a product called Pipeline; auto-merge; runs on every git push outside a PR.
+True: fetch-in-UI, duplicate logic, dead state, leaking effects, and similar drafts.  
+Not true: “Pipeline” as a product name. Don’t explain GitHub Checks here.
 
 ---
 
@@ -207,11 +210,11 @@ Not true: a product called Pipeline; auto-merge; runs on every git push outside 
 
 **Copy**
 
-- **Keep as a chapter?** Yes, rewritten. Do not keep the security-gate + fake CLI.  
+- **Keep?** Yes, rewritten. CUT the fake CLI / gate story.  
 - **Title:** We warn. We don’t rewrite secrets.  
-- **Description:** If a credential, `eval`, or a dangerous shell/SQL string shows up in the change, Refract says so. It will not rotate keys or invent a “fix.” You handle that.  
-- **Link label:** CUT the link (no security product page). Hash can stay for the Features dropdown.  
-- **Visual:** CUT the CLI. One honest line on a file:
+- **Description:** If a credential or dangerous code shows up, Refract says so. It will not rotate keys or invent a fix. You handle that.  
+- **Link label:** CUT  
+- **Visual:** CUT the CLI.
 
 File: `src/api/client.ts`
 
@@ -222,8 +225,8 @@ export const STRIPE_KEY = "sk_live_…"; // left in the file
 Caption: **Found. Not changed. Rotate it.**
 
 **Notes**  
-True: five warn-only checks (secrets, eval/Function, unsafe shell, string-built SQL, weak crypto).  
-Not true: auto-fix, security gate, CLI, CVE scanner, “blocked.”
+True: warn-only (secrets, eval, unsafe shell, string-built SQL, weak crypto).  
+Not true: auto-fix, security product, CLI.
 
 ---
 
@@ -233,13 +236,13 @@ Not true: auto-fix, security gate, CLI, CVE scanner, “blocked.”
 
 - **Keep?** Rewrite. **CUT all numbers.**  
 - **Title:** Over time, not a score  
-- **Description:** The website is not a second review inbox. After several merged pull requests, it can show whether cleanups landed — or the mess still shipped. Until then, we show an empty state. We do not invent a chart.  
-- **Metrics:** **no numbers, only copy.** CUT −41%, “7 types”, Cursor / Copilot / Claude counts. Those are not in the product.  
-- **Link label:** CUT, or “Open the product →” once they are signed in (app Insights). Do not deep-link a fake dashboard on the marketing site.
+- **Description:** After enough work, Refract can show whether the code actually got cleaner — or the mess still shipped. Until then, an honest empty state. No invented chart.  
+- **Metrics:** **no numbers, only copy.** CUT −41%, “7 types”, Cursor / Copilot / Claude counts.  
+- **Link label:** CUT
 
 **Notes**  
-True: Overview / Insights after history; cold start until enough merged reviews (5). No health score.  
-Not true: % debt reduced, per-tool attribution, live analytics product.
+True: history after enough completed work. No health score.  
+Not true: analytics product, per-tool attribution.
 
 ---
 
@@ -248,16 +251,13 @@ Not true: % debt reduced, per-tool attribution, live analytics product.
 **CUT**
 
 **Notes**  
-MCP is a stub (`not implemented`). There is no CLI package in this product. No install JSON. No commands. Delete the chapter and the nav item. Do not mark Soon unless you are ready to ship it.
+MCP and CLI are not in the product. Delete. Do not mark Soon.
 
 ---
 
 ### Changelog preview
 
 **CUT**
-
-**Notes**  
-There is no public changelog of product ships. The four live entries must not stay if they are not real. Do not invent dates.
 
 ---
 
@@ -266,12 +266,12 @@ There is no public changelog of product ships. The four live entries must not st
 **Copy**
 
 - **Headline:** Generate the code. Don’t inherit the mess.  
-- **Body:** Create an account, connect GitHub, open a pull request.  
+- **Body:** Create an account. Connect your repositories. Let Refract refactor the drafts.  
 - **Primary:** Get started → app `/signup`  
 - **Secondary:** See pricing → `/pricing`
 
 **Notes**  
-CUT “Every push without Refract is debt.” The product runs on **pull requests**, not every push. That line overclaims.
+CUT “Every push without Refract is debt.”
 
 **Do not add:** logo cloud, testimonials, pricing table, FAQ on home.
 
@@ -284,9 +284,9 @@ CUT “Every push without Refract is debt.” The product runs on **pull request
 **Copy**
 
 - **Title:** Product — Refract  
-- **Description:** From a messy AI draft to a cleanup you approve on GitHub.  
+- **Description:** Refract is the app that refactors AI-generated code into software you can keep.  
 - **OG title:** From generated code to code you can keep  
-- **OG description:** Connect GitHub. Keep shipping. You approve. Refract never merges for you.
+- **OG description:** Refract reads the project, refactors the mess, and only changes code when you say yes.
 
 ---
 
@@ -296,45 +296,54 @@ CUT “Every push without Refract is debt.” The product runs on **pull request
 
 - **Label:** Product  
 - **Headline:** From generated code to code you can keep.  
-- **Subhead:** Refract reviews the pull request against the rest of the project. When a cleanup is safe, you approve it on GitHub.  
+- **Subhead:** Refract is an app that refactors what AI wrote — cleaner structure, less duplication, fewer leftovers — with you in control.  
 - **Primary CTA:** Get started → app `/signup`  
 - **Secondary:** See pricing → `/pricing`
 
 **Notes**  
-CUT “From messy to mergeable” if you want to drop “merge” as a marketing verb. CUT “scan-on-push” — it is not how the product starts. It starts when a pull request opens or gets new commits.
+CUT “From messy to mergeable.” CUT “scan-on-push.” CUT any line that defines Refract as a GitHub App.
 
 ---
 
 ### Chapters
 
 **1. `pipeline` — Keep, rewrite**  
-**Title:** On the pull request  
-**Description:** One result on the PR. Cleanup ready, have a look, looks clear, or something went wrong. Approve on the GitHub check. The website is for account, repos, and history.  
-**Visual:** Same Ticker before/after as home chapter 1, or a still of one GitHub check with Accept — not a wall of comments.
+**Title:** Refactor  
+**Description:** Refract finds the drafts AI leaves behind and turns them into cleaner code. You see the change. You approve. That’s the product.  
+**Visual:** Ticker before/after, or the ProductTeaser refactor. Not GitHub chrome as the hero of the chapter.
 
 **2. `security` — Keep, rewrite**  
 **Title:** Warns. Doesn’t pretend to patch.  
-**Description:** Credentials and a short list of dangerous patterns are called out. No automatic rewrite. No fake gate.  
-**Visual:** The one-line secret caption from home. CUT CLI.
+**Description:** Credentials and a short list of dangerous patterns are called out. No automatic rewrite.  
+**Visual:** The one-line secret caption. CUT CLI.
 
 **3. `analytics` — Keep, rewrite**  
 **Title:** History when there is history  
-**Description:** After enough merged pull requests, Overview and Insights show what was cleaned vs what shipped messy. No score. No fake percentages.  
-**Visual:** Empty-state line: “Not enough history yet.” Do not mock a dashboard with numbers.
+**Description:** After enough work, you can see what was cleaned vs what still shipped messy. No score.  
+**Visual:** “Not enough history yet.” No fake dashboard.
 
-**4. `govern` — CUT**  
-Not built. Do not leave “Soon.” Product law removed Govern from the wedge. Delete the chapter.
+**4. `govern` — CUT**
 
-**5. `mcp` — CUT**  
-Not built. Delete the chapter.
+**5. `mcp` — CUT**
+
+---
+
+### How you start (on this page, keep it short)
+
+**Copy**
+
+1. Create an account  
+2. Connect GitHub and pick repositories  
+3. Keep building — Refract refactors the drafts
+
+**Notes**  
+Say **Connect GitHub**. Never “install the GitHub App.”
 
 ---
 
 ### Final CTA
 
-**Copy**  
-Reuse home final CTA  
-(Generate the code. Don’t inherit the mess. / Get started / See pricing)
+Reuse home final CTA.
 
 ---
 
@@ -345,7 +354,7 @@ Reuse home final CTA
 **Copy**
 
 - **Title:** Pricing — Refract  
-- **Description:** Start free on a real repository. Pro is the plan for people shipping with AI.
+- **Description:** Start free. Pro is the plan for people who generate software with AI and need Refract to keep it good.
 
 ---
 
@@ -354,11 +363,11 @@ Reuse home final CTA
 **Copy**
 
 - **Headline:** Start free. Upgrade when the project needs more room.  
-- **Subhead:** You’re paying for cleaner software — not for more comments.  
-- **Banner (checkout not live):** Start free today. You won’t be charged at signup. Paid checkout is not live yet.
+- **Subhead:** You’re paying for cleaner software — not for more noise.  
+- **Banner:** Start free today. You won’t be charged at signup. Paid checkout is not live yet.
 
 **Notes**  
-CUT “Simple and fair pricing for every need.” CUT “Cheapest prices in the space.”
+CUT “Cheapest prices in the space.”
 
 ---
 
@@ -368,66 +377,51 @@ CUT “Simple and fair pricing for every need.” CUT “Cheapest prices in the 
 
 - Monthly / Yearly: **keep**  
 - Annual: **2 months free** (yearly = monthly × 10)  
-- Currency: **$** (locked commercial prices are USD). Live **€** should change unless you have a real EUR price list — there isn’t one in the product.
+- Currency: **$**
 
 ---
 
-### Plans — live 3-card grid
+### Plans — 3-card grid
 
-Replace Free €0 / Early access €29 / Enterprise.
-
-**1. Free — $0**  
-Period: `/mo`  
-Description: Try Refract on a real project.  
-Features:
+**1. Free — $0** `/mo`  
+Try Refract on a real project.
 
 | Label | Included |
 |-------|----------|
 | Repositories | 2 |
 | Reviews / month | 50 |
-| Cleanups you can approve / month | 5 |
-| Results on GitHub | true |
-| Required GitHub check | false |
+| Refactors you can approve / month | 5 |
+| Results in your workflow | true |
 
 CTA: Get started → app `/signup`  
-Badge: none  
 Best for: Seeing it on your own code
 
 **2. Pro — $24 / mo · $240 / yr**  
-Period: `/mo`  
-Description: For people shipping a real product with AI.  
 Badge: **Most popular**  
-Features:
+For people shipping a real product with AI.
 
 | Label | Included |
 |-------|----------|
 | Repositories | 15 |
 | Reviews / month | 400 |
-| Cleanups you can approve | Unlimited within the review limit |
-| Required check on connected repos | true |
+| Refactors you can approve | Unlimited within the review limit |
 | History over time | true |
 
-CTA: Get started → app `/signup`  
-Best for: The default plan
+CTA: Get started → app `/signup`
 
 **3. Team — $149 / mo · $1,490 / yr**  
-Period: `/mo`  
-Description: A small company, one GitHub org, AI in daily use.  
-Features:
+A small company generating software together.
 
 | Label | Included |
 |-------|----------|
 | People | 10 |
 | Repositories | 30 |
-| GitHub organizations | 1 |
 | Reviews / month | 1,000 |
 | Full product as it ships today | true |
 
-CTA: Talk to us → `mailto:refractcode@gmail.com`  
-Badge: none  
-Best for: A team sharing one org
+CTA: Talk to us → `mailto:refractcode@gmail.com`
 
-**CUT from this grid (exist on paper, would overflow 3 cards):** Starter $12, Ultimate $49, Business $399, Scale $999, Enterprise from $2,500. Do not show Early access €29 — that plan is not in the product.
+**CUT from this grid:** Starter, Ultimate, Business, Scale, Enterprise custom, Early access €29.
 
 **Do not list:** SSO, SLA, on-prem, self-host.
 
@@ -436,78 +430,70 @@ Best for: A team sharing one org
 ### Footnote
 
 **Copy**  
-A **review** is one analysis of a pull request’s current code. A **cleanup** is a change you approve on GitHub. A **repository** is a GitHub repo you connected. Unlimited cleanups still sit inside the monthly review limit.
+A **review** is Refract reading a change. A **refactor** is a cleanup you approve. A **repository** is a project you connected.
 
 ---
 
-### FAQ (pricing page)
-
-**Copy**
+### FAQ
 
 **Can I pay today?**  
 No card at signup. Create an account and start. Checkout is not live yet.
 
-**Is GitHub included?**  
-No. GitHub is separate. Refract is ours.
-
 **What’s on Free?**  
-2 repos, 50 reviews a month, 5 cleanups you can approve. Enough to feel a real change — not a demo that never touches code.
+2 repos, 50 reviews a month, 5 refactors you can approve.
 
 **Do you charge per person on Pro?**  
 No. Pro is repos + monthly reviews, not seats.
 
-**Can I use this on a company repo?**  
-Yes, if you can install GitHub Apps there. Shared company billing is Team — talk to us.
+**Can I use this on a company project?**  
+Yes, if you can connect that repository. Shared company billing is Team — talk to us.
 
 **What happens when I hit a limit?**  
-You’ll see a clear stop. We don’t fail silently and call it success.
-
-**What is a “review”?**  
-Each time new commits on a pull request are analyzed.
+A clear stop. Not a silent failure dressed as success.
 
 **Do I pay extra when nothing needs cleaning?**  
-No. A healthy pull request is not a bill.
+No.
+
+**Is GitHub included?**  
+No. GitHub is separate. Refract is the app.
 
 ---
 
 ## 4. `/docs`
 
-This stays **one page**.
+One page.
 
 **Copy**
 
 **Title:** Docs  
-**Intro:** Create an account, connect GitHub, open a pull request.
+**Intro:** Refract is the app that refactors AI-generated code. Here’s how to start.
 
 **Quick start**
 
 1. **Create an account**  
-   Email and password on Refract. This is not “Sign in with GitHub.”
+   Email and password. That’s Refract.
 
-2. **Install the GitHub App**  
-   [Install DevRefract](https://github.com/apps/devrefract/installations/new). Pick the account and the repositories. Come back and confirm which ones to watch.
+2. **Connect GitHub**  
+   [Connect your repositories](https://github.com/apps/devrefract/installations/new). Pick the projects Refract should work on.
 
-3. **Open a pull request**  
-   Wait for the DevRefract check. Pending is not success.
+3. **Keep building**  
+   Open a pull request like you already do. Refract reads the change and refactors when it can.
 
-4. **Approve if a cleanup is ready**  
-   Accept on the GitHub check. Refract applies the change to the branch. You still merge.
+4. **Approve the refactor**  
+   You see the change. You say yes. You still ship.
 
-**Hub cards** — keep as deep-links (no extra doc tree in this repo now):
+**Hub cards**
 
 | Title | One line | URL |
 |-------|----------|-----|
-| On GitHub | Where you approve | `/product#pipeline` |
+| Refactor | What Refract does to the code | `/product#pipeline` |
 | Security | Warns. Doesn’t rewrite secrets. | `/product#security` |
-| Over time | History after enough pull requests | `/product#analytics` |
+| Over time | History after enough work | `/product#analytics` |
 
-CUT cards that pointed at MCP, Govern, API, CLI.
+CUT cards for MCP, Govern, API, CLI.
 
 **Help blurb**  
 Stuck? [Help](/help) or email refractcode@gmail.com.
-
-**Notes**  
-Do not create `/docs/getting-started` etc. unless you add those routes to this site now. Onboarding above matches the app: `/signup` → `/install` → `/install/repos` → `/install/done`.
 
 ---
 
@@ -519,69 +505,60 @@ Do not create `/docs/getting-started` etc. unless you add those routes to this s
 **Intro:** Short answers. Email refractcode@gmail.com if you’re stuck.
 
 **What is Refract?**  
-The step after AI writes the code. It reviews the pull request, and when a cleanup is safe, you approve it on GitHub.
+An app that refactors AI-generated code — cleaner, more organized, production-ready. You approve every change.
+
+**Is Refract a GitHub App?**  
+No. Refract is the product. You connect GitHub so it can work on your repositories.
 
 **What languages?**  
-React and TypeScript on GitHub. Other stacks are not a silent yes.
+React and TypeScript. Other stacks are not a silent yes.
 
 **Do I sign in with GitHub?**  
-No. Email and password for Refract. GitHub is the App you install.
-
-**Where do I approve a cleanup?**  
-On the GitHub check named DevRefract — not as the main button on the website.
+No. Email and password for Refract. Then connect GitHub.
 
 **Will it change code without me?**  
-No. Will it merge for you? No.
+No.
 
-**What if it can’t clean something safely?**  
-It explains. There is no Accept for that item.
+**What if it can’t refactor something safely?**  
+It explains. It doesn’t guess.
 
 **Does it find secrets?**  
-It can warn. It will not rotate them. You rotate.
+It can warn. It will not rotate them.
 
 **Monorepo?**  
-Yes as a GitHub repo. Very large trees are not read in full. We don’t pretend otherwise.
+Yes as a repository. Very large trees are not read in full.
 
 **How long until a result?**  
-When a pull request opens or gets new commits. Usually minutes. No SLA on this page.
+When new code is proposed. Usually minutes. No SLA here.
 
 **Is this a chatbot?**  
-No. It does not write creative patches.
+No.
 
-CUT current questions about AST, “15+ detectors”, Babel.
+CUT questions about AST, detectors, Babel, “GitHub App.”
 
 ---
 
 ## 6. `/changelog`
 
-**CUT** the page and the footer link.
-
-**Notes**  
-No honest public changelog exists. Don’t keep four fake entries.
+**CUT**
 
 ---
 
 ## 7. `/roadmap`
 
-**CUT** the page and the footer link.
+**CUT**
 
-**Notes**  
-Internal roadmap is not a public promise. Publishing “Soon” for MCP/Govern would be the current overclaim.
+If you refuse to CUT:
 
-If you refuse to CUT, the only honest public list is:
-
-- **Now:** GitHub pull requests, React/TypeScript, approve-to-apply, warn on secrets  
-- **Next:** Paid checkout; more of the messes it already finds converted into cleanups you can approve  
-- **Not promised:** MCP, CLI, Govern, other git hosts, other languages
+- **Now:** Refactor AI-generated React/TypeScript; warn on secrets; you approve  
+- **Next:** Paid checkout; more of the messes it already finds converted into refactors  
+- **Not promised:** MCP, CLI, Govern, other hosts, other languages
 
 ---
 
 ## 8. `/status`
 
-**CUT** the page and the footer link.
-
-**Notes**  
-There is no live monitor. “All systems operational” + fake services + fake incidents must go.
+**CUT**
 
 ---
 
@@ -592,16 +569,13 @@ There is no live monitor. “All systems operational” + fake services + fake i
 **Title:** About Refract
 
 **What it does**  
-AI made writing software easy. Refract is the step after that: it turns generated React and TypeScript into code you can keep, on the GitHub pull request, with you in control.
+Refract is an app that refactors AI-generated code. It turns first drafts into software you can keep.
 
 **Why it exists**  
-Generated code often runs. Then the project grows, and the first drafts become the product. Refract exists so that draft doesn’t have to be what you live with.
+AI made writing easy. The drafts pile up and become the product. Refract exists so that draft doesn’t have to be what you live with.
 
 **The team**  
-**CUT** (no bios to publish). One line if you need a closer: Built by Refract. Contact: refractcode@gmail.com.
-
-**Notes**  
-Don’t invent names, photos, or a company story beyond the product.
+**CUT** bios. One line: Built by Refract. Contact: refractcode@gmail.com.
 
 ---
 
@@ -610,52 +584,41 @@ Don’t invent names, photos, or a company story beyond the product.
 **Copy**
 
 **Headline:** Contact  
-**Intro:** Product, billing, security, or something that broke on a pull request.
+**Intro:** Product, billing, security, or something that broke.
 
-**How to reach:** Email is enough (no form required).  
-**Address:** refractcode@gmail.com  
-**Subject line hint:** Product / Billing / Security / Other
+**Email:** refractcode@gmail.com  
+Topics: Product · Billing · Security · Other
 
-If you keep a form:  
-Fields: Name, Email, Topic (Product · Billing · Security · Other), Message, optional PR link  
+If a form exists: Name, Email, Topic, Message, optional link.  
 Submit: Send message  
 Success: Thanks — we’ll reply to that email.  
 Error: Something went wrong. Email refractcode@gmail.com.
-
-For bugs: what you expected, what happened, the pull request link, time + timezone.
 
 ---
 
 ## 11. `/privacy` and `/terms`
 
-**Draft until legal. Do not publish as final.**
+**Draft until legal.**
 
-### Privacy (short honest version)
+### Privacy
 
 **Copy**
 
 **Headline:** Privacy  
 **Status:** Draft until legal review.
 
-Website account: email and password.  
-Code access: only the GitHub App you install, on repositories you allow.
+Refract is an app. Your Refract account is email and password.  
+To work on a repository, you connect GitHub and choose which projects Refract can see.
 
-We read pull request files to review them. We post one check and one summary comment. If you approve a cleanup, we commit that change to the branch as the App.
+We read those files to refactor them and to warn when something dangerous shows up. If you approve a refactor, we apply that change to the branch.
 
-We do not merge for you.  
-We do not sign you in with GitHub to open the site.  
+We do not rewrite your project on our own.  
 We do not sell your repository.  
-We do not train models on your repos as a product. Analysis is not a chatbot.
+We do not train models on your repos as a product.
 
-We store account profile, which repos you connected, and review history the product needs.
-
-You can uninstall the GitHub App and narrow which repositories we see.
+You can disconnect GitHub and narrow which repositories we see.
 
 Contact: refractcode@gmail.com
-
-**Notes**  
-True: GitHub App, not a silent clone product you don’t install. Worker reads files GitHub gives the App.  
-Not true (cut from current pages if present): “we clone your repo” as the user-facing model unless legal wants that word; “we open PRs” as the default — we commit to **your** PR branch after Accept, we do not open a separate PR as the main loop.
 
 ### Terms
 
@@ -664,12 +627,9 @@ Not true (cut from current pages if present): “we clone your repo” as the us
 **Headline:** Terms  
 **Status:** Draft until legal review.
 
-Until full terms exist: use Refract only on repositories you are allowed to connect. You approve cleanups; you merge. GitHub’s terms still apply to your account.
+Use Refract only on repositories you are allowed to connect. You approve refactors; you ship.
 
 Questions: refractcode@gmail.com
-
-**Notes**  
-I will not invent ToS.
 
 ---
 
@@ -687,18 +647,17 @@ I will not invent ToS.
 
 | Claim | Answer |
 |-------|--------|
-| GitHub App install required? | **yes** (product screens stay closed until App + ≥1 repo) |
-| Sign-in: email+password vs GitHub OAuth? | **email+password** (Supabase). Not GitHub OAuth. |
-| Runs on every PR / every push / manual scan? | **every PR open/update** (GitHub webhook). Not a manual scan button. Not every push to a branch without a PR. |
-| Applies a cleanup only after user approval? | **yes** (Accept on the GitHub Check) |
+| What is Refract? | **An app that refactors AI-generated code** (and warns, and remembers). Not “a GitHub App.” |
+| Connect GitHub required? | **yes** (nothing to refactor otherwise) |
+| Sign-in | **email+password**. Not GitHub login. |
+| When does it run? | When new code is proposed on a connected repo (pull request open/update). |
+| Changes code only after approval? | **yes** |
 | Merges for the user? | **no** |
-| Languages/stacks today? | **React / TypeScript on GitHub** |
-| Security: warn only / auto-fix / not a pillar? | **warn only** — not a pillar, not auto-fix |
-| MCP? CLI? GitHub Action? | **no / no / no** (GitHub **App**, not Action) |
-| Dashboard as a second inbox or GitHub is the place to approve? | **GitHub is where you approve.** Web = account, repos, history |
-| Paid checkout live? Currency? | **no.** Locked prices are **USD**. Live € is not in the product. |
+| Languages today? | **React / TypeScript** |
+| Security | **warn only** |
+| MCP? CLI? GitHub Action? | **no / no / no** |
+| Where do you approve? | In the workflow, on the result Refract posts — not a second inbox as the product |
+| Paid checkout live? Currency? | **no.** Prices are **USD**. |
 | Trains on customer repos? | **no** |
 
----
-
-*End of fill. Delete every CUT from the live site. Do not fill layout with Soon.*
+**Forbidden sentence:** “Refract is a GitHub App.”

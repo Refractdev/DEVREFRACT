@@ -24,12 +24,12 @@ If you are design partners or early teams, talk to us — we will not pretend a 
 
 ### Free
 
-**For:** Trying DevRefract on a personal repo  
+**For:** Trying Refract on a personal repo  
 
 - Create account  
-- Install the GitHub App  
-- Review on a small number of repositories  
-- Accept fixes on GitHub when offered  
+- Connect GitHub  
+- A small number of repositories  
+- Approve refactors when offered  
 
 **CTA:** Get started  
 

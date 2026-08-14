@@ -1,39 +1,33 @@
-# Repositories and protection
+# Repositories
 
-## Selecting repositories
-
-During onboarding (`/install/repos`) you choose which repos DevRefract watches.
+During onboarding (`/install/repos`) you choose which repos Refract can refactor.
 
 Tips:
 
 - Start with one active product repo  
-- Prefer repos you own or can install Apps on  
-- You can add more later via Settings / Connect GitHub  
+- Prefer repos you own or can connect  
+- Add more later via Settings / Connect GitHub  
 
-## Installed vs watching
+## Connected on GitHub vs selected in Refract
 
-Installing the App on GitHub and selecting repos in DevRefract both matter:
+1. Connect GitHub = permission  
+2. Selection in Refract = which repos the app watches  
 
-1. GitHub install = permission  
-2. Selection in DevRefract = which repos we treat as in-scope for the product UI  
+If something looks connected on GitHub but empty in Refract, finish **choose repositories**.
 
-If something looks “connected on GitHub” but empty in the app, finish **choose repositories**.
-
-## Protection levels (plain language)
+## Protection
 
 | Level | What it means |
 |-------|----------------|
-| **Watching** | We review PRs and post Checks. You can merge without us if GitHub allows it. |
-| **Required check** | Your branch rules require DevRefract to finish before merge. Stronger; set on GitHub. |
+| **Connected** | Refract can refactor. You still ship on your own. |
+| **Required check** | Your branch rules wait on Refract. Set on GitHub. |
 
-We do not silently change your branch protection during first install.
+We do not silently change branch protection during first connect.
 
-## Languages and stack
+## Languages
 
-First focus: **React / TypeScript** repositories.  
-Other stacks may get weaker or no coverage until we expand — we would rather say so than pretend.
+First focus: **React / TypeScript**. Other stacks may get little or no coverage — we would rather say so than pretend.
 
-## Org installs
+## Organizations
 
-If you install for an organization, you need permission to install Apps on that org.  
-Personal accounts install under your user.
+You need permission to connect apps on that org. Personal accounts connect under your user.

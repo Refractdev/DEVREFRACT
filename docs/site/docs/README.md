@@ -13,7 +13,7 @@
 
 1. [Getting started](./getting-started.md)  
 2. [Create an account](./account.md)  
-3. [Install the GitHub App](./install-github-app.md)  
+3. [Connect GitHub](./install-github-app.md)  
 4. [Your first pull request](./first-pull-request.md)  
 
 ## Using the product
@@ -32,4 +32,4 @@
 
 ## For builders
 
-Internal engineering docs live in the repo under `/docs` (product law, architecture). This hub is for people **using** DevRefract.
+Internal engineering docs live in the repo under `/docs` (product law, architecture). This hub is for people **using** Refract.

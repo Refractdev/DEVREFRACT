@@ -1,7 +1,8 @@
-# DevRefract
+# Refract
 
-Merge-time immune system for AI-speed code.  
-**Guiding question:** *Does this make AI-generated code safer to ship?*
+An app that refactors AI-generated code — cleaner, more organized, production-ready.
+
+GitHub is how you connect repositories. It is not the product.
 
 | Doc | Path |
 |-----|------|
@@ -17,11 +18,11 @@ Merge-time immune system for AI-speed code.
 
 | Path | Role |
 |------|------|
-| `apps/web` | Product UI — Signup/Login (Supabase) → Install GitHub App → Overview · Repos · Settings |
+| `apps/web` | Product UI — Signup/Login → Connect GitHub → Overview · Repos · Settings |
 | `apps/api` | Fastify — webhooks + `/v1/memory/*` |
 | `apps/worker` | Analysis / Accept / Outcomes jobs |
 | `packages/engine` | Intelligence Engine (deterministic) |
-| `packages/github` | GitHub App I/O |
+| `packages/github` | GitHub integration (I/O) |
 | `packages/database` | Supabase / store |
 | `packages/shared` | Ontology + DTOs |
 
@@ -31,7 +32,7 @@ Merge-time immune system for AI-speed code.
 
 ```bash
 pnpm install
-cp .env.example .env   # fill Supabase + GitHub App when ready
+cp .env.example .env   # fill Supabase + GitHub connection when ready
 # also set VITE_SUPABASE_* in apps/web/.env for Auth
 
 pnpm typecheck
@@ -45,10 +46,10 @@ pnpm smoke             # with API running
 ### Web journey
 
 1. Create account / sign in (**email + password** via Supabase — not GitHub login)  
-2. Install the [GitHub App](https://github.com/apps/devrefract) → choose repositories  
+2. [Connect GitHub](https://github.com/apps/devrefract) → choose repositories  
 3. Overview · Repositories · Settings  
 
-**Accept / Correct stay on GitHub Checks**, not the Web.
+**You approve refactors in GitHub. The website is not a second inbox.**
 
 ---
 

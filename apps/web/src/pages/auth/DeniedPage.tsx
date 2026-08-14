@@ -9,8 +9,8 @@ export function DeniedPage() {
         <Logo variant="mark" size={30} className="gate-logo" />
         <h1>No access</h1>
         <p className="lede">
-          This account or organization cannot enter DevRefract yet. Check GitHub
-          App permissions, or retry with another identity.
+          This account can&apos;t enter Refract yet. Check GitHub permissions,
+          or try another account.
         </p>
         <div className="gate-actions">
           <ButtonLink variant="primary" to="/login">

@@ -76,17 +76,17 @@ export function OverviewPage({
               </div>
             </div>
             <h1 className="ov-hero-title">
-              Connect GitHub so DevRefract can review pull requests at machine
-              speed.
+              Connect GitHub so Refract can refactor AI-generated code in your
+              repositories.
             </h1>
             <dl className="ov-hero-meta">
               <div>
                 <dt>Next</dt>
-                <dd>Install the App and pick repositories</dd>
+                <dd>Connect GitHub and pick repositories</dd>
               </div>
               <div>
-                <dt>Accept</dt>
-                <dd>Always on GitHub — not here</dd>
+                <dt>Approve</dt>
+                <dd>You approve every refactor — not here</dd>
               </div>
             </dl>
           </div>

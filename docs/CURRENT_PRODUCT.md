@@ -3,17 +3,19 @@
 > **Status:** Living · update when product behavior changes  
 > **Authority:** Describes the **implemented** app. Product law still lives in [`product/`](./product/). If this file and an older experience note disagree on Auth/Install, **this file wins**.
 
-**Guiding question:** *Does this make AI-generated code safer to ship?*
+**Guiding question:** *Does this make AI-generated code production-ready?*
 
 ---
 
-## What DevRefract is
+## What Refract is
 
-Merge-time protection for AI-speed code on **GitHub pull requests** (React / TypeScript first).
+**Refract is an app that refactors AI-generated code** (React / TypeScript first) — cleaner, more organized, easier to maintain.
 
-- **GitHub App** = where you Accept / Dismiss fixes (Checks + one PR comment).
-- **Web App** = account, install, memory (Overview / Repos / Settings).
-- **Engine** = deterministic analysis. No LLM creates findings or correction diffs.
+It is **not** “a GitHub App.” GitHub is how you connect repositories.
+
+- **The app** = account, repos, history (Overview / Repos / Settings), and the engine that refactors.
+- **GitHub** = where connected repos live, and where you approve a refactor (Check + one comment).
+- **Engine** = deterministic analysis. No LLM creates findings or refactors.
 
 ---
 
@@ -37,7 +39,7 @@ Gate: product routes require `RequireOnboarded`
 ```text
 Signup / Login
     → /install
-    → Install GitHub App (https://github.com/apps/devrefract/installations/new)
+    → Connect GitHub (https://github.com/apps/devrefract/installations/new)
     → “I’ve installed — choose repositories”
     → /install/repos
     → /install/done
@@ -48,15 +50,17 @@ Incomplete sessions that open `/` are redirected to `/install`.
 
 ---
 
-## GitHub App (implemented)
+## GitHub connection (implemented)
+
+How Refract reaches repositories — not the product identity.
 
 | Item | Value |
 |------|-------|
-| Public app | https://github.com/apps/devrefract |
-| Install URL | https://github.com/apps/devrefract/installations/new |
+| Listing on GitHub | https://github.com/apps/devrefract (GitHub shows **DevRefract**) |
+| Connect URL | https://github.com/apps/devrefract/installations/new |
 | Secrets | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` |
 | Webhook path | `POST /webhooks/github` |
-| Accept | Check action on GitHub — **not** on Web |
+| Approve a refactor | On GitHub — **not** as the main button in the website |
 
 ---
 

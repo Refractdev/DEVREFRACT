@@ -1,50 +1,41 @@
-# Install the GitHub App
+# Connect GitHub
 
-## Why you need it
+Refract is an app that refactors AI-generated code. Connecting GitHub is how it reaches your repositories — not what Refract is.
 
-DevRefract reviews code on GitHub. The App is how GitHub allows us to:
+Without a connected repository, there is nothing to refactor.
 
-- Read files on pull requests  
-- Post a Check and a summary comment  
-- Commit a fix **after you Accept**  
+## Connect
 
-Without the App, the web account alone cannot protect merges.
-
-## Install
-
-1. Sign in to DevRefract.  
-2. Go to `/install` (you are sent here automatically if setup is incomplete).  
-3. Click **Install GitHub App** →  
+1. Sign in to Refract.  
+2. Go to `/install` (you’re sent here if setup is incomplete).  
+3. Click **Connect GitHub** →  
    https://github.com/apps/devrefract/installations/new  
 4. Choose **Only select repositories** (recommended) or all repos.  
-5. Confirm installation on GitHub.  
-6. Back in DevRefract: **I’ve installed — choose repositories**.  
-7. Tick the repos to watch → **Continue**.  
+5. Confirm on GitHub.  
+6. Back in Refract: **I’ve connected — choose repositories**.  
+7. Tick the repos → **Continue**.  
 
-## Permissions (plain language)
+## What Refract can do once connected
 
-We ask GitHub for access to:
+- Read the files in a change  
+- Show one result  
+- Apply a refactor **after you approve**
 
-- **Checks** — post the DevRefract result  
-- **Contents** — read code; write a fix commit when you Accept  
-- **Pull requests & issues** — read PR info; update the single summary comment  
+We do not ask you to “log in as you” with GitHub for the website.
 
-We do not ask you to “log in as you” with OAuth for the website.
-
-## Installed vs required
+## Connected vs required check
 
 | State | Meaning |
 |-------|---------|
-| **Installed** | We review PRs and post Checks. Merges are not blocked by us unless you set that up. |
-| **Required check** (optional later) | Branch rules say the DevRefract Check must pass before merge. |
+| **Connected** | Refract can refactor on those repositories. It does not block shipping by itself. |
+| **Required check** (optional) | Your GitHub branch rules wait on Refract. You set that in GitHub. |
 
-You can enable stronger protection later in Settings. Onboarding never forces that quiz.
+Onboarding never turns that on for you.
 
-## Manage repos later
+## Manage later
 
-**Settings → Scope** (or Connect GitHub again) to change which repositories are in play.
+**Settings → Scope** (or Connect GitHub again).
 
-## Uninstall
+## Disconnect
 
-Remove the App from GitHub → **Settings → Applications** (or org install settings).  
-DevRefract will stop receiving events for those repos.
+Remove access in GitHub → **Settings → Applications**. Refract stops seeing those repositories.
