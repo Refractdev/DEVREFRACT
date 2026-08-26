@@ -14,10 +14,17 @@ export {
 export { upsertCheckRun } from "./checks/upsertCheck.js";
 export { upsertPrSummaryComment } from "./comments/upsertComment.js";
 export { replyToIssueComment } from "./comments/replyToComment.js";
-export { createBotCommit, type BotCommitInput, type BotCommitFile } from "./commits/botCommit.js";
+export { createBotCommit, buildBotCommitTreeEntries, type BotCommitInput, type BotCommitFile } from "./commits/botCommit.js";
 export {
   loadFileMapFromDirectory,
   loadFileMapFromGitHub,
   type RepoFileMap,
 } from "./files/loadFileMap.js";
+export {
+  listAppInstallations,
+  getAppInstallation,
+  listInstallationRepositories,
+  type GithubInstallationSummary,
+  type GithubInstallationRepo,
+} from "./install/listInstallations.js";
 export { PR_SUMMARY_MARKER, type GitHubCheckCopy } from "./types.js";

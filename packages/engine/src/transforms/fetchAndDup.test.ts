@@ -303,8 +303,52 @@ export function ProductTeaser({ productId }: { productId: string }) {
       },
     );
     expect(result).not.toBeNull();
-    expect(result!.newContent).toContain("fetchBuyButtonData");
+    expect(result!.newContent).toContain("fetchBuyButtonBuy");
     expect(result!.files.some((f) => f.kind === "create")).toBe(true);
+  });
+
+  it("POST JSON.stringify only lifts real values — never JSON/stringify/keys", () => {
+    const file = `export function CheckoutPage({ userId }: { userId: string }) {
+  function onSubmit() {
+    fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId }),
+    });
+  }
+  return <button onClick={onSubmit}>Go</button>;
+}
+`;
+    const result = transformFetchToService(
+      { "src/pages/CheckoutPage.tsx": file },
+      {
+        detectorId: "apiInComponent",
+        filePath: "src/pages/CheckoutPage.tsx",
+        startLine: 3,
+        endLine: 8,
+        localKey: "fetch",
+        details: {
+          fetchInComponent: {
+            extractable: false,
+            componentName: "CheckoutPage",
+            dynamicDeps: true,
+          },
+        },
+      },
+    );
+    expect(result).not.toBeNull();
+    const created = result!.files.find((f) => f.kind === "create")!.newContent;
+    expect(created).toContain("fetchCheckoutPageOrders");
+    const signature = created.split("\n").find((l) => l.includes("function fetchCheckoutPageOrders"));
+    expect(signature).toBeTruthy();
+    expect(signature).toMatch(/userId:\s*(string|unknown)/);
+    expect(signature).not.toMatch(/\bJSON\b/);
+    expect(signature).not.toMatch(/\bstringify\b/);
+    expect(signature).not.toMatch(/\bmethod\b/);
+    expect(signature).not.toMatch(/\bheaders\b/);
+    expect(signature).not.toMatch(/\bbody\b/);
+    expect(created).toContain("JSON.stringify({ userId })");
+    expect(result!.newContent).toContain("fetchCheckoutPageOrders(userId)");
   });
 });
 
@@ -395,5 +439,75 @@ describe("transformBusinessLogicInUi", () => {
     );
     expect(result).not.toBeNull();
     expect(result!.files?.length).toBeGreaterThan(1);
+  });
+
+  it("lifts closed-over bindings into params and rewrites the call site", () => {
+    const file = `import type { Cart, CheckoutFlags, TaxFlags, UserProfile } from "../types/models";
+
+export function CheckoutPage() {
+  const cart: Cart | null = null;
+  const flags: CheckoutFlags = { express: false, giftWrap: false, saveCard: true, newsletterOptIn: false };
+  const tax: TaxFlags = { region: "US-CA", includeVat: false, holidayRate: true };
+  const profile: UserProfile | null = null;
+  function computeTotalCents(): number {
+    if (!cart) return 0;
+    let sub = 0;
+    for (const line of cart.lines) {
+      sub += line.qty * line.unitCents;
+    }
+    if (flags.giftWrap) sub += 499;
+    let rate = tax.includeVat ? 0.2 : 0.0875;
+    if (profile?.tier === "vip") sub = Math.floor(sub * 0.95);
+    return Math.floor(sub * (1 + rate));
+  }
+  const total = computeTotalCents();
+  return <div>{total}</div>;
+}
+`;
+    const result = transformBusinessLogicInUi(
+      { "src/pages/CheckoutPage.tsx": file },
+      {
+        detectorId: "businessLogicInUi",
+        filePath: "src/pages/CheckoutPage.tsx",
+        startLine: 3,
+        endLine: 22,
+        localKey: "CheckoutPage",
+      },
+    );
+    expect(result).not.toBeNull();
+    const created = result!.files.find((f) => f.kind === "create")!.newContent;
+    expect(created).toMatch(/computeTotalCents\(/);
+    expect(created).toMatch(/cart:/);
+    expect(created).toMatch(/flags:/);
+    expect(created).toMatch(/tax:/);
+    expect(created).toMatch(/profile:/);
+    expect(result!.newContent).toContain(
+      "computeTotalCents(cart, flags, profile, tax)",
+    );
+    expect(result!.newContent).not.toContain("function computeTotalCents");
+  });
+
+  it("refuses nested helpers that close over non-component names", () => {
+    const file = `const TAX_TABLE = { a: 1 };
+export function PriceCard({ price }: { price: number }) {
+  function computeFinal() {
+    const withTax = price + price * TAX_TABLE.a;
+    if (withTax < 0) return 0;
+    return withTax / 1;
+  }
+  return <div>{computeFinal()}</div>;
+}
+`;
+    const result = transformBusinessLogicInUi(
+      { "src/components/PriceCard.tsx": file },
+      {
+        detectorId: "businessLogicInUi",
+        filePath: "src/components/PriceCard.tsx",
+        startLine: 2,
+        endLine: 10,
+        localKey: "PriceCard",
+      },
+    );
+    expect(result).toBeNull();
   });
 });

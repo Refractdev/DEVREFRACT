@@ -1,10 +1,5 @@
 import { ENGINE_VERSION } from "@devrefract/engine";
-import {
-  createLocalAnalysisStore,
-  createServiceClient,
-  createSupabaseAnalysisStore,
-  type AnalysisStore,
-} from "@devrefract/database";
+import { createConfiguredAnalysisStore, type AnalysisStore } from "@devrefract/database";
 import {
   createBotCommit,
   createInstallationOctokit,
@@ -25,6 +20,22 @@ import { processAttributeOutcomes } from "./processAttributeOutcomes.js";
 
 const workerId = `worker_${process.pid}`;
 
+function assertProductionWorkerRuntime(): void {
+  if (process.env.NODE_ENV !== "production") return;
+  if (process.env.DEVREFRACT_GITHUB_MODE === "recording") {
+    throw new Error(
+      "DEVREFRACT_GITHUB_MODE=recording is forbidden when NODE_ENV=production",
+    );
+  }
+  if (!process.env.GITHUB_APP_ID || !process.env.GITHUB_APP_PRIVATE_KEY) {
+    throw new Error(
+      "GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY are required when NODE_ENV=production",
+    );
+  }
+}
+
+assertProductionWorkerRuntime();
+
 type FileLoadPayload = {
   ownerLogin: string;
   repoName: string;
@@ -34,14 +45,7 @@ type FileLoadPayload = {
 };
 
 function createStore(): AnalysisStore {
-  const useMemory =
-    process.env.DEVREFRACT_STORE === "memory" ||
-    !process.env.SUPABASE_URL ||
-    !process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (useMemory) {
-    return createLocalAnalysisStore();
-  }
-  return createSupabaseAnalysisStore(createServiceClient());
+  return createConfiguredAnalysisStore();
 }
 
 function createRecordingPublisher(): GithubPublisher {
@@ -94,6 +98,15 @@ function createRecordingPublisher(): GithubPublisher {
   };
 }
 
+function loadGithubCreds(): GitHubAppCredentials {
+  return {
+    appId: process.env.GITHUB_APP_ID ?? "",
+    privateKey: process.env.GITHUB_APP_PRIVATE_KEY ?? "",
+    clientId: process.env.GITHUB_CLIENT_ID || undefined,
+    clientSecret: process.env.GITHUB_CLIENT_SECRET || undefined,
+  };
+}
+
 function createBoundGithubPublisher(
   githubInstallationId: number,
 ): GithubPublisher {
@@ -101,10 +114,7 @@ function createBoundGithubPublisher(
     return createRecordingPublisher();
   }
 
-  const creds: GitHubAppCredentials = {
-    appId: process.env.GITHUB_APP_ID ?? "",
-    privateKey: process.env.GITHUB_APP_PRIVATE_KEY ?? "",
-  };
+  const creds = loadGithubCreds();
   if (!creds.appId || !creds.privateKey) {
     throw new Error(
       "GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY required (or DEVREFRACT_GITHUB_MODE=recording)",
@@ -143,10 +153,7 @@ async function loadFilesForPayload(payload: FileLoadPayload) {
     return loadFileMapFromDirectory(fixture);
   }
 
-  const creds: GitHubAppCredentials = {
-    appId: process.env.GITHUB_APP_ID ?? "",
-    privateKey: process.env.GITHUB_APP_PRIVATE_KEY ?? "",
-  };
+  const creds = loadGithubCreds();
   const octokit = createInstallationOctokit(
     creds,
     payload.githubInstallationId,

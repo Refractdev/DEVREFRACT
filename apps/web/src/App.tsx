@@ -6,6 +6,8 @@ import {
   Routes,
 } from "react-router-dom";
 import { SessionProvider, useSession } from "./lib/SessionContext";
+import { ToastProvider } from "./lib/ToastContext";
+import { Toaster } from "./components/Toaster";
 import { isOnboardingComplete } from "./lib/session";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { SignupPage } from "./pages/auth/SignupPage";
@@ -15,8 +17,10 @@ import { LogoutPage } from "./pages/auth/LogoutPage";
 import { DeniedPage } from "./pages/auth/DeniedPage";
 import { InstallStartPage } from "./pages/install/InstallStartPage";
 import { InstallPickPage } from "./pages/install/InstallPickPage";
+import { InstallCallbackPage } from "./pages/install/InstallCallbackPage";
 import { InstallDemoPage } from "./pages/install/InstallDemoPage";
 import { InstallErrorPage } from "./pages/install/InstallErrorPage";
+import { InviteAcceptPage } from "./pages/InviteAcceptPage";
 import { MemoryOutlet } from "./pages/MemoryOutlet";
 import {
   InsightsRoute,
@@ -29,6 +33,7 @@ import {
   SettingsLayoutRoute,
   SettingsProtectionRoute,
   SettingsScopeRoute,
+  WorkspaceRoute,
 } from "./pages/memoryRoutes";
 
 /**
@@ -38,9 +43,12 @@ import {
 export function App() {
   return (
     <SessionProvider>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
+      <ToastProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+        <Toaster />
+      </ToastProvider>
     </SessionProvider>
   );
 }
@@ -80,6 +88,10 @@ function AppRoutes() {
         element={<RequireAuth element={<InstallStartPage />} />}
       />
       <Route
+        path="/install/callback"
+        element={<RequireAuth element={<InstallCallbackPage />} />}
+      />
+      <Route
         path="/install/repos"
         element={<RequireAuth element={<InstallPickPage />} />}
       />
@@ -94,6 +106,11 @@ function AppRoutes() {
       <Route
         path="/install/error"
         element={<RequireAuth element={<InstallErrorPage />} />}
+      />
+
+      <Route
+        path="/invite/:token"
+        element={<RequireAuth element={<InviteAcceptPage />} />}
       />
 
       <Route
@@ -114,6 +131,7 @@ function AppRoutes() {
         <Route path="repositories/:repoId" element={<RepositoryRoute />} />
         <Route path="pull-requests" element={<PullRequestsRoute />} />
         <Route path="insights" element={<InsightsRoute />} />
+        <Route path="workspace" element={<WorkspaceRoute />} />
         <Route path="settings" element={<SettingsLayoutRoute />}>
           <Route index element={<Navigate to="protection" replace />} />
           <Route path="protection" element={<SettingsProtectionRoute />} />
@@ -146,7 +164,7 @@ function AppRoutes() {
 
 function RequireAuth({ element }: { element: ReactElement }) {
   const { session, authReady } = useSession();
-  if (!authReady) return <div className="gate" />;
+  if (!authReady) return <div className="auth-pane" />;
   if (!session) return <Navigate to="/login" replace />;
   return element;
 }
@@ -154,7 +172,7 @@ function RequireAuth({ element }: { element: ReactElement }) {
 /** Product shell — auth + completed install (App + ≥1 repo). */
 function RequireOnboarded({ element }: { element: ReactElement }) {
   const { session, authReady } = useSession();
-  if (!authReady) return <div className="gate" />;
+  if (!authReady) return <div className="auth-pane" />;
   if (!session) return <Navigate to="/login" replace />;
   if (!isOnboardingComplete(session)) {
     return <Navigate to="/install" replace />;

@@ -94,6 +94,37 @@ describe("transformMissingErrorBoundary", () => {
       true,
     );
     expect(result!.newContent).toContain("<ErrorBoundary>");
+    expect(result!.newContent).toMatch(
+      /import\s*\{\s*ErrorBoundary\s*\}\s*from/,
+    );
+  });
+
+  it("wraps the inner of a parenthesized return and still adds the import", () => {
+    const app = `export function App() {
+  return (
+    <main>hi</main>
+  );
+}
+`;
+    const result = transformMissingErrorBoundary(
+      { "App.tsx": app },
+      {
+        detectorId: "missingErrorBoundary",
+        filePath: "App.tsx",
+        startLine: 1,
+        endLine: 5,
+        localKey: "App",
+      },
+    );
+    expect(result).not.toBeNull();
+    expect(result!.newContent).toMatch(
+      /import\s*\{\s*ErrorBoundary\s*\}\s*from/,
+    );
+    expect(result!.newContent).toContain("<ErrorBoundary>");
+    expect(result!.newContent).toContain("<main>hi</main>");
+    expect(result!.newContent).not.toMatch(
+      /<ErrorBoundary>\s*\(\s*<main>/,
+    );
   });
 });
 

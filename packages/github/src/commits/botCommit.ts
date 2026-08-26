@@ -2,7 +2,9 @@ import type { Octokit } from "@octokit/rest";
 
 export interface BotCommitFile {
   path: string;
-  content: string;
+  /** Blob contents; omitted/empty for `kind: "delete"` */
+  content?: string;
+  kind?: "create" | "modify" | "delete";
 }
 
 export interface BotCommitInput {
@@ -14,7 +16,7 @@ export interface BotCommitInput {
   /** Single-file (legacy) — used when `files` omitted */
   filePath?: string;
   newContent?: string;
-  /** Phase D — atomic multi-file commit */
+  /** Phase D — atomic multi-file commit, including deletes */
   files?: BotCommitFile[];
   message: string;
 }
@@ -24,18 +26,54 @@ export interface BotCommitResult {
   applied: true;
 }
 
+export type GitTreeLeaf = {
+  path: string;
+  mode: "100644";
+  type: "blob";
+  sha: string | null;
+};
+
+/**
+ * Git Data API tree entries. Deletes use `sha: null` so the blob is removed.
+ */
+export function buildBotCommitTreeEntries(
+  files: BotCommitFile[],
+  blobShas: Map<string, string>,
+): GitTreeLeaf[] {
+  return files.map((f) => {
+    if (f.kind === "delete") {
+      return {
+        path: f.path,
+        mode: "100644" as const,
+        type: "blob" as const,
+        sha: null,
+      };
+    }
+    const sha = blobShas.get(f.path);
+    if (!sha) {
+      throw new Error(`missing blob sha for ${f.path}`);
+    }
+    return {
+      path: f.path,
+      mode: "100644" as const,
+      type: "blob" as const,
+      sha,
+    };
+  });
+}
+
 function resolveFiles(input: BotCommitInput): BotCommitFile[] {
   if (input.files && input.files.length > 0) {
     return input.files;
   }
   if (input.filePath !== undefined && input.newContent !== undefined) {
-    return [{ path: input.filePath, content: input.newContent }];
+    return [{ path: input.filePath, content: input.newContent, kind: "modify" }];
   }
   throw new Error("BotCommitInput requires filePath/newContent or files[]");
 }
 
 /**
- * Bot commit via Git Data API (single- or multi-file). Never force-pushes.
+ * Bot commit via Git Data API (create / modify / delete). Never force-pushes.
  * Caller must narrate failure — never claim applied on throw.
  */
 export async function createBotCommit(
@@ -44,15 +82,17 @@ export async function createBotCommit(
 ): Promise<BotCommitResult> {
   const files = resolveFiles(input);
 
-  const blobs = await Promise.all(
+  const blobShas = new Map<string, string>();
+  await Promise.all(
     files.map(async (f) => {
+      if (f.kind === "delete") return;
       const blob = await octokit.git.createBlob({
         owner: input.owner,
         repo: input.repo,
-        content: Buffer.from(f.content, "utf8").toString("base64"),
+        content: Buffer.from(f.content ?? "", "utf8").toString("base64"),
         encoding: "base64",
       });
-      return { path: f.path, sha: blob.data.sha };
+      blobShas.set(f.path, blob.data.sha);
     }),
   );
 
@@ -66,12 +106,7 @@ export async function createBotCommit(
     owner: input.owner,
     repo: input.repo,
     base_tree: baseCommit.data.tree.sha,
-    tree: blobs.map((b) => ({
-      path: b.path,
-      mode: "100644" as const,
-      type: "blob" as const,
-      sha: b.sha,
-    })),
+    tree: buildBotCommitTreeEntries(files, blobShas),
   });
 
   const commit = await octokit.git.createCommit({

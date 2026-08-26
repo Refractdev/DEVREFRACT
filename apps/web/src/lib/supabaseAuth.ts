@@ -19,6 +19,9 @@ export function sessionFromUser(
       | "selectedRepos"
       | "connectedRepositoryIds"
       | "connectNote"
+      | "githubInstallationId"
+      | "githubAccountLogin"
+      | "workspaceRole"
     >
   >,
 ): Session {
@@ -42,6 +45,9 @@ export function sessionFromUser(
     selectedRepos: product?.selectedRepos ?? [],
     connectedRepositoryIds: product?.connectedRepositoryIds,
     connectNote: product?.connectNote,
+    githubInstallationId: product?.githubInstallationId,
+    githubAccountLogin: product?.githubAccountLogin,
+    workspaceRole: product?.workspaceRole,
   };
 }
 

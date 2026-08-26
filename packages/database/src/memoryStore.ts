@@ -15,14 +15,25 @@ import type {
 import { DEFAULT_POSTURE, MAX_JOB_ATTEMPTS } from "@devrefract/shared";
 import type {
   AnalysisStore,
+  ClaimInstallationResult,
   PublicationRow,
   RepoAttention,
   StoredCorrection,
   StoredImprovementPlan,
   StoredRepository,
 } from "./analysisStore.js";
+import { jobLeaseMs } from "./jobLease.js";
+import {
+  createInviteToken,
+  hashInviteToken,
+  inviteExpiresAt,
+  isInviteEmail,
+  normalizeInviteEmail,
+  type InstallationRole,
+  type InviteStatus,
+} from "./workspaceMembership.js";
 
-type MemJob = JobRecord & { availableAt?: number };
+type MemJob = JobRecord & { availableAt?: number; leasedAt?: number };
 
 type MemRepo = {
   id: string;
@@ -34,7 +45,39 @@ type MemRepo = {
   posture: Posture;
 };
 
-type MemInstall = { id: string; githubInstallationId: number };
+type MemInstall = {
+  id: string;
+  githubInstallationId: number;
+  accountLogin?: string;
+  accountType?: string;
+};
+
+type MemOwner = {
+  userId: string;
+  installationId: string;
+  githubInstallationId: number;
+  role: InstallationRole;
+  createdAt: string;
+};
+
+type MemInvite = {
+  id: string;
+  installationId: string;
+  githubInstallationId: number;
+  email: string;
+  tokenHash: string;
+  invitedBy: string;
+  status: InviteStatus;
+  expiresAt: string;
+  createdAt: string;
+  acceptedAt?: string;
+};
+
+type MemProfile = {
+  userId: string;
+  email?: string;
+  displayName?: string;
+};
 
 type MemPr = {
   id: string;
@@ -85,6 +128,9 @@ export type MemoryStoreSnapshot = {
   /** Phase G.2 */
   changeSets?: StoredChangeSetRow[];
   preparedCorrections?: Array<[string, string]>;
+  installationOwners?: MemOwner[];
+  installationInvites?: MemInvite[];
+  userProfiles?: MemProfile[];
 };
 
 export type MemoryAnalysisStore = AnalysisStore & {
@@ -117,6 +163,9 @@ export function emptySnapshot(): MemoryStoreSnapshot {
     improvementPlans: [],
     changeSets: [],
     preparedCorrections: [],
+    installationOwners: [],
+    installationInvites: [],
+    userProfiles: [],
   };
 }
 
@@ -144,6 +193,9 @@ export function createMemoryAnalysisStore(
   const improvementPlans: StoredImprovementPlan[] = [];
   const changeSetRows: StoredChangeSetRow[] = [];
   const preparedCorrections = new Map<string, string>();
+  const installationOwners: MemOwner[] = [];
+  const installationInvites: MemInvite[] = [];
+  const userProfiles: MemProfile[] = [];
 
   function importSnapshot(snapshot: MemoryStoreSnapshot) {
     deliveries.clear();
@@ -194,6 +246,18 @@ export function createMemoryAnalysisStore(
     for (const [k, v] of snapshot.preparedCorrections ?? []) {
       preparedCorrections.set(k, v);
     }
+    installationOwners.length = 0;
+    installationOwners.push(
+      ...(snapshot.installationOwners ?? []).map((o) => ({
+        ...o,
+        role: o.role ?? ("owner" as const),
+        createdAt: o.createdAt ?? new Date().toISOString(),
+      })),
+    );
+    installationInvites.length = 0;
+    installationInvites.push(...(snapshot.installationInvites ?? []));
+    userProfiles.length = 0;
+    userProfiles.push(...(snapshot.userProfiles ?? []));
   }
 
   function exportSnapshot(): MemoryStoreSnapshot {
@@ -218,6 +282,9 @@ export function createMemoryAnalysisStore(
       })),
       changeSets: changeSetRows.map((r) => ({ ...r, changeSet: { ...r.changeSet } })),
       preparedCorrections: [...preparedCorrections.entries()],
+      installationOwners: installationOwners.map((o) => ({ ...o })),
+      installationInvites: installationInvites.map((i) => ({ ...i })),
+      userProfiles: userProfiles.map((p) => ({ ...p })),
     };
   }
 
@@ -285,6 +352,10 @@ export function createMemoryAnalysisStore(
     async ensureInstallation(input) {
       const existing = installations.get(input.githubInstallationId);
       if (existing) {
+        if (input.accountLogin && !existing.accountLogin) {
+          existing.accountLogin = input.accountLogin;
+          existing.accountType = input.accountType;
+        }
         return {
           installationId: existing.id,
           githubInstallationId: existing.githubInstallationId,
@@ -294,6 +365,8 @@ export function createMemoryAnalysisStore(
       installations.set(input.githubInstallationId, {
         id,
         githubInstallationId: input.githubInstallationId,
+        accountLogin: input.accountLogin,
+        accountType: input.accountType,
       });
       return {
         installationId: id,
@@ -390,7 +463,353 @@ export function createMemoryAnalysisStore(
       });
     },
 
+    async reclaimExpiredLeases(maxAgeMs = jobLeaseMs()) {
+      const now = Date.now();
+      let n = 0;
+      for (const job of jobs) {
+        if (job.status !== "leased") continue;
+        const age = now - (job.leasedAt ?? 0);
+        if (age < maxAgeMs) continue;
+        job.status = "pending";
+        job.leaseOwner = undefined;
+        job.leasedAt = undefined;
+        job.availableAt = now;
+        n += 1;
+      }
+      return n;
+    },
+
+    async claimInstallation(userId, githubInstallationId, meta) {
+      if (meta?.email) {
+        await store.upsertUserProfile(userId, { email: meta.email });
+      }
+      const install = await store.ensureInstallation({
+        githubInstallationId,
+        accountLogin: meta?.accountLogin,
+        accountType: meta?.accountType,
+      });
+      const owners = installationOwners.filter(
+        (o) => o.installationId === install.installationId,
+      );
+      if (owners.some((o) => o.userId === userId)) {
+        return { ...install, status: "already_owned" } satisfies ClaimInstallationResult;
+      }
+      if (owners.length > 0) {
+        const email = meta?.email ? normalizeInviteEmail(meta.email) : "";
+        if (email) {
+          const invite = installationInvites.find(
+            (i) =>
+              i.installationId === install.installationId &&
+              i.email === email &&
+              i.status === "pending" &&
+              new Date(i.expiresAt).getTime() > Date.now(),
+          );
+          if (invite) {
+            installationOwners.push({
+              userId,
+              installationId: install.installationId,
+              githubInstallationId,
+              role: "member",
+              createdAt: new Date().toISOString(),
+            });
+            invite.status = "accepted";
+            invite.acceptedAt = new Date().toISOString();
+            return { ...install, status: "claimed" } satisfies ClaimInstallationResult;
+          }
+        }
+        return { ...install, status: "unavailable" } satisfies ClaimInstallationResult;
+      }
+      const isMemberElsewhere = installationOwners.some(
+        (o) => o.userId === userId && o.role === "member",
+      );
+      if (isMemberElsewhere) {
+        return { ...install, status: "member_blocked" } satisfies ClaimInstallationResult;
+      }
+      installationOwners.push({
+        userId,
+        installationId: install.installationId,
+        githubInstallationId,
+        role: "owner",
+        createdAt: new Date().toISOString(),
+      });
+      return { ...install, status: "claimed" } satisfies ClaimInstallationResult;
+    },
+
+    async listInstallationsForOwner(userId) {
+      const owned = installationOwners.filter((o) => o.userId === userId);
+      return owned.map((o) => {
+        const inst = [...installations.values()].find((i) => i.id === o.installationId);
+        return {
+          installationId: o.installationId,
+          githubInstallationId: o.githubInstallationId,
+          accountLogin: inst?.accountLogin,
+          accountType: inst?.accountType,
+          role: o.role ?? "owner",
+        };
+      });
+    },
+
+    async listRepositoriesForOwner(userId, githubInstallationId) {
+      const ownedIds = new Set(
+        installationOwners
+          .filter((o) => {
+            if (o.userId !== userId) return false;
+            if (
+              githubInstallationId &&
+              o.githubInstallationId !== githubInstallationId
+            ) {
+              return false;
+            }
+            return true;
+          })
+          .map((o) => o.installationId),
+      );
+      return [...repos.values()]
+        .filter((r) => ownedIds.has(r.installationId))
+        .map(toStored);
+    },
+
+    async userOwnsGithubInstallation(userId, githubInstallationId) {
+      return installationOwners.some(
+        (o) => o.userId === userId && o.githubInstallationId === githubInstallationId,
+      );
+    },
+
+    async userOwnsRepository(userId, repositoryId) {
+      const repo = [...repos.values()].find((r) => r.id === repositoryId);
+      if (!repo) return false;
+      return installationOwners.some(
+        (o) => o.userId === userId && o.installationId === repo.installationId,
+      );
+    },
+
+    async upsertUserProfile(userId, profile) {
+      const email = profile.email
+        ? normalizeInviteEmail(profile.email)
+        : undefined;
+      const existing = userProfiles.find((p) => p.userId === userId);
+      if (existing) {
+        if (email) existing.email = email;
+        if (profile.displayName) existing.displayName = profile.displayName;
+        return;
+      }
+      userProfiles.push({
+        userId,
+        email,
+        displayName: profile.displayName,
+      });
+    },
+
+    async getGithubInstallationRole(userId, githubInstallationId) {
+      const row = installationOwners.find(
+        (o) => o.userId === userId && o.githubInstallationId === githubInstallationId,
+      );
+      return row ? (row.role ?? "owner") : null;
+    },
+
+    async listMembers(githubInstallationId) {
+      return installationOwners
+        .filter((o) => o.githubInstallationId === githubInstallationId)
+        .map((o) => {
+          const profile = userProfiles.find((p) => p.userId === o.userId);
+          return {
+            userId: o.userId,
+            role: o.role ?? "owner",
+            email: profile?.email,
+            displayName: profile?.displayName,
+            createdAt: o.createdAt ?? new Date(0).toISOString(),
+          };
+        });
+    },
+
+    async listInvites(githubInstallationId) {
+      const now = Date.now();
+      return installationInvites
+        .filter(
+          (i) =>
+            i.githubInstallationId === githubInstallationId &&
+            i.status === "pending" &&
+            new Date(i.expiresAt).getTime() > now,
+        )
+        .map((i) => ({
+          id: i.id,
+          email: i.email,
+          status: "pending" as const,
+          expiresAt: i.expiresAt,
+          createdAt: i.createdAt,
+          invitedBy: i.invitedBy,
+        }));
+    },
+
+    async inviteMember(input) {
+      if (!isInviteEmail(input.email)) return { status: "invalid_email" };
+      const email = normalizeInviteEmail(input.email);
+      const actor = installationOwners.find(
+        (o) =>
+          o.userId === input.actorUserId &&
+          o.githubInstallationId === input.githubInstallationId,
+      );
+      if (!actor) return { status: "not_found" };
+      if ((actor.role ?? "owner") !== "owner") return { status: "forbidden" };
+
+      const members = await store.listMembers(input.githubInstallationId);
+      if (members.some((m) => m.email && normalizeInviteEmail(m.email) === email)) {
+        return { status: "already_member" };
+      }
+
+      const { token, tokenHash } = createInviteToken();
+      const expiresAt = inviteExpiresAt();
+      const existing = installationInvites.find(
+        (i) =>
+          i.installationId === actor.installationId &&
+          i.email === email &&
+          i.status === "pending",
+      );
+      if (existing) {
+        existing.tokenHash = tokenHash;
+        existing.expiresAt = expiresAt;
+        existing.invitedBy = input.actorUserId;
+        return {
+          status: "rotated",
+          inviteId: existing.id,
+          token,
+          email,
+          expiresAt,
+        };
+      }
+      const invite: MemInvite = {
+        id: randomUUID(),
+        installationId: actor.installationId,
+        githubInstallationId: input.githubInstallationId,
+        email,
+        tokenHash,
+        invitedBy: input.actorUserId,
+        status: "pending",
+        expiresAt,
+        createdAt: new Date().toISOString(),
+      };
+      installationInvites.push(invite);
+      return {
+        status: "created",
+        inviteId: invite.id,
+        token,
+        email,
+        expiresAt,
+      };
+    },
+
+    async acceptInvite(input) {
+      const email = normalizeInviteEmail(input.email);
+      await store.upsertUserProfile(input.userId, { email });
+      const tokenHash = hashInviteToken(input.token);
+      const invite = installationInvites.find((i) => i.tokenHash === tokenHash);
+      if (!invite) return { status: "not_found" };
+      if (invite.status === "revoked") return { status: "revoked" };
+      if (invite.status === "expired") return { status: "expired" };
+      if (new Date(invite.expiresAt).getTime() <= Date.now()) {
+        invite.status = "expired";
+        return { status: "expired" };
+      }
+      if (invite.email !== email) return { status: "email_mismatch" };
+
+      const inst = [...installations.values()].find(
+        (i) => i.id === invite.installationId,
+      );
+      const existing = installationOwners.find(
+        (o) =>
+          o.userId === input.userId && o.installationId === invite.installationId,
+      );
+      if (!existing) {
+        installationOwners.push({
+          userId: input.userId,
+          installationId: invite.installationId,
+          githubInstallationId: invite.githubInstallationId,
+          role: "member",
+          createdAt: new Date().toISOString(),
+        });
+      }
+      if (invite.status === "pending") {
+        invite.status = "accepted";
+        invite.acceptedAt = new Date().toISOString();
+      }
+      return {
+        status: existing ? "already_member" : "accepted",
+        installationId: invite.installationId,
+        githubInstallationId: invite.githubInstallationId,
+        accountLogin: inst?.accountLogin,
+        role: existing?.role ?? "member",
+      };
+    },
+
+    async revokeInvite(input) {
+      const invite = installationInvites.find((i) => i.id === input.inviteId);
+      if (!invite) return "not_found";
+      const actor = installationOwners.find(
+        (o) =>
+          o.userId === input.actorUserId &&
+          o.githubInstallationId === invite.githubInstallationId,
+      );
+      if ((actor?.role ?? "member") !== "owner") return "forbidden";
+      if (invite.status === "pending") invite.status = "revoked";
+      return "ok";
+    },
+
+    async setMemberRole(input) {
+      const actor = installationOwners.find(
+        (o) =>
+          o.userId === input.actorUserId &&
+          o.githubInstallationId === input.githubInstallationId,
+      );
+      if ((actor?.role ?? "member") !== "owner") return "forbidden";
+      const target = installationOwners.find(
+        (o) =>
+          o.userId === input.userId &&
+          o.githubInstallationId === input.githubInstallationId,
+      );
+      if (!target) return "not_found";
+      if ((target.role ?? "owner") === "owner" && input.role === "member") {
+        const owners = installationOwners.filter(
+          (o) =>
+            o.githubInstallationId === input.githubInstallationId &&
+            (o.role ?? "owner") === "owner",
+        ).length;
+        if (owners <= 1) return "last_owner";
+      }
+      target.role = input.role;
+      return "ok";
+    },
+
+    async removeMember(input) {
+      const actor = installationOwners.find(
+        (o) =>
+          o.userId === input.actorUserId &&
+          o.githubInstallationId === input.githubInstallationId,
+      );
+      if (!actor) return "not_found";
+      if ((actor.role ?? "owner") !== "owner" && input.actorUserId !== input.userId) {
+        return "forbidden";
+      }
+      const idx = installationOwners.findIndex(
+        (o) =>
+          o.userId === input.userId &&
+          o.githubInstallationId === input.githubInstallationId,
+      );
+      if (idx < 0) return "not_found";
+      const target = installationOwners[idx]!;
+      if ((target.role ?? "owner") === "owner") {
+        const owners = installationOwners.filter(
+          (o) =>
+            o.githubInstallationId === input.githubInstallationId &&
+            (o.role ?? "owner") === "owner",
+        ).length;
+        if (owners <= 1) return "last_owner";
+      }
+      installationOwners.splice(idx, 1);
+      return "ok";
+    },
+
     async claimJob(owner) {
+      await store.reclaimExpiredLeases();
       const now = Date.now();
       const idx = jobs.findIndex(
         (j) => j.status === "pending" && (j.availableAt ?? 0) <= now,
@@ -400,6 +819,7 @@ export function createMemoryAnalysisStore(
       job.status = "leased";
       job.attempts += 1;
       job.leaseOwner = owner;
+      job.leasedAt = now;
       return { ...job };
     },
 
@@ -420,6 +840,7 @@ export function createMemoryAnalysisStore(
         const delaySec = Math.min(60, 5 * 2 ** Math.max(0, attempts - 1));
         job.status = "pending";
         job.leaseOwner = undefined;
+        job.leasedAt = undefined;
         job.availableAt = Date.now() + delaySec * 1000;
         return "retried";
       }

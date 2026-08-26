@@ -12,11 +12,34 @@ export {
 export {
   createSupabaseAnalysisStore,
   type AnalysisStore,
+  type ClaimInstallationResult,
+  type OwnedInstallation,
   type StoredCorrection,
   type StoredImprovementPlan,
   type StoredRepository,
   type RepoAttention,
 } from "./analysisStore.js";
+export {
+  createInviteToken,
+  hashInviteToken,
+  INVITE_TTL_MS,
+  isInviteEmail,
+  normalizeInviteEmail,
+  type AcceptInviteResult,
+  type InstallationRole,
+  type InviteMemberResult,
+  type InviteStatus,
+  type RemoveMemberResult,
+  type SetMemberRoleResult,
+  type WorkspaceInvite,
+  type WorkspaceMember,
+} from "./workspaceMembership.js";
+export { createConfiguredAnalysisStore } from "./createStore.js";
+export {
+  assertProductionStoreEnv,
+  isProductionRuntime,
+} from "./productionRuntime.js";
+export { DEFAULT_JOB_LEASE_MS, jobLeaseMs } from "./jobLease.js";
 export {
   createMemoryAnalysisStore,
   emptySnapshot,

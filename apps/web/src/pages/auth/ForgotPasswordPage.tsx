@@ -5,7 +5,6 @@ import { Button } from "../../components/ui/Button";
 import { isSupabaseConfigured } from "../../lib/supabase";
 import { requestPasswordReset } from "../../lib/supabaseAuth";
 
-/** AUTH-FORGOT */
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +15,7 @@ export function ForgotPasswordPage() {
     e.preventDefault();
     setError(null);
     if (!isSupabaseConfigured) {
-      setError("Supabase Auth is not configured.");
+      setError("Password reset is not available right now.");
       return;
     }
     setBusy(true);
@@ -31,16 +30,15 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthLayout
-      headline="Reset your password."
-      sub="We’ll email you a link if that address has an account."
+      title="Forgot password"
+      lede="We’ll email a reset link if that address has an account."
     >
-      <h2 className="auth-form-title">Forgot password</h2>
       {submitted ? (
         <>
-          <p className="auth-form-lede">
+          <p className="auth-pane-lede">
             If an account exists for{" "}
             <span className="mono">{email || "your address"}</span>, check your
-            inbox for a reset link.
+            inbox.
           </p>
           <p className="auth-links">
             <Link to="/login">Back to sign in</Link>
@@ -48,9 +46,6 @@ export function ForgotPasswordPage() {
         </>
       ) : (
         <>
-          <p className="auth-form-lede">
-            Enter your email and we&apos;ll send a reset link.
-          </p>
           <form className="auth-form" onSubmit={onSubmit}>
             <label className="field">
               <span className="field-label">Email</span>

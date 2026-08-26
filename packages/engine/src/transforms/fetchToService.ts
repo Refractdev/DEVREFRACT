@@ -1,9 +1,23 @@
 import ts from "typescript";
 import type { DetectorCandidate, FileMap } from "../types.js";
+import {
+  collectFreeRefs,
+  paramTypeAnnotation,
+} from "../parsing/freeVars.js";
 import { unifiedDiff } from "./diff.js";
 import { relativeImportPath, uniqueUnusedPath } from "./paths.js";
 import { isHttpClientCall } from "./ast/http.js";
 import type { MultiFileTransformResult } from "./types.js";
+
+const GENERIC_SEGMENTS = new Set([
+  "api",
+  "v1",
+  "v2",
+  "v3",
+  "index",
+  "data",
+  "src",
+]);
 
 function callReturnType(node: ts.CallExpression): string {
   if (
@@ -29,12 +43,42 @@ function isSimpleInitArg(initArg: ts.Expression | undefined): boolean {
   return ts.isObjectLiteralExpression(initArg) || ts.isIdentifier(initArg);
 }
 
+function pascalResourceFromUrl(
+  urlArg: ts.Expression,
+  sourceFile: ts.SourceFile,
+): string | undefined {
+  const text = urlArg.getText(sourceFile);
+  const matches = text.match(/\/[A-Za-z][A-Za-z0-9_-]*/g);
+  if (!matches) return undefined;
+  const segs = matches
+    .map((s) => s.slice(1))
+    .filter((s) => !GENERIC_SEGMENTS.has(s.toLowerCase()));
+  const last = segs[segs.length - 1];
+  if (!last) return undefined;
+  return last
+    .split(/[-_]/)
+    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+    .join("");
+}
+
+function serviceFunctionName(
+  componentName: string,
+  urlArg: ts.Expression,
+  sourceFile: ts.SourceFile,
+  line: number,
+): string {
+  const resource = pascalResourceFromUrl(urlArg, sourceFile);
+  if (resource) return `fetch${componentName}${resource}`;
+  return `fetch${componentName}L${line}`;
+}
+
 /**
  * Extract fetch/axios into a sibling service module.
  * - Effect-local (preferred when effectStartLine set)
  * - Or call-site at candidate.startLine (handler/render) when URL/init are simple
  * Does not invent business logic — moves the call expression as-is.
- * dynamicDeps does not block service extract (only same-file hook extract).
+ * Only real free values become params (never JSON / stringify / object keys).
+ * One export name per call (resource or line suffix).
  */
 export function transformFetchToService(
   files: FileMap,
@@ -115,12 +159,21 @@ export function transformFetchToService(
   const initArg = httpCall.arguments[1];
   if (!isSimpleInitArg(initArg)) return null;
 
+  const callLine =
+    sourceFile.getLineAndCharacterOfPosition(httpCall.getStart(sourceFile))
+      .line + 1;
+
   const dir = candidate.filePath
     .replace(/\\/g, "/")
     .split("/")
     .slice(0, -1)
     .join("/");
-  const serviceName = `fetch${info.componentName}Data`;
+  const serviceName = serviceFunctionName(
+    info.componentName,
+    urlArg,
+    sourceFile,
+    callLine,
+  );
   const preferred = `${dir}/services/${info.componentName}Api.ts`;
   const servicePath = uniqueUnusedPath(files, preferred);
 
@@ -129,31 +182,20 @@ export function transformFetchToService(
   const initText = initArg ? `, ${initArg.getText(sourceFile)}` : "";
 
   const freeIds = new Set<string>();
-  const collectIds = (node: ts.Node) => {
-    if (ts.isIdentifier(node)) freeIds.add(node.text);
-    ts.forEachChild(node, collectIds);
-  };
-  collectIds(urlArg);
-  if (initArg) collectIds(initArg);
-
-  for (const g of [
-    "fetch",
-    "axios",
-    "undefined",
-    "null",
-    "true",
-    "false",
-  ]) {
-    freeIds.delete(g);
+  for (const id of collectFreeRefs(urlArg)) freeIds.add(id);
+  if (initArg) {
+    for (const id of collectFreeRefs(initArg)) freeIds.add(id);
   }
 
   const params = [...freeIds].sort();
+  const callPos = httpCall.getStart(sourceFile);
+  const typedParams = params.map(
+    (p) => `${p}: ${paramTypeAnnotation(sourceFile, p, callPos)}`,
+  );
   const needsAxios = calleeText.startsWith("axios");
   const axiosImport = needsAxios ? `import axios from "axios";\n` : "";
   const serviceContent = `/** Extracted by Refract — service boundary */
-${axiosImport}export async function ${serviceName}(${params
-    .map((p) => `${p}: string`)
-    .join(", ")}): ${callReturnType(httpCall)} {
+${axiosImport}export async function ${serviceName}(${typedParams.join(", ")}): ${callReturnType(httpCall)} {
   return ${calleeText}(${urlText}${initText});
 }
 `;

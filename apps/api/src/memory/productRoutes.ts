@@ -5,6 +5,7 @@
 
 import type { FastifyInstance } from "fastify";
 import type { AnalysisStore } from "@devrefract/database";
+import { listInstallationRepositories } from "@devrefract/github";
 import type {
   InstallState,
   MemoryChangeSetPreview,
@@ -12,6 +13,12 @@ import type {
   MemoryRepositoryEvent,
   Posture,
 } from "@devrefract/shared";
+import { loadGithubAppCreds } from "../github/creds.js";
+import {
+  denyUnlessRepoOwned,
+  denyUnlessRepoOwnerRole,
+  ownerUserId,
+} from "../auth/tenant.js";
 import {
   assessPrepareCapability,
   toMemoryImprovementPlan,
@@ -156,9 +163,36 @@ export async function registerProductRoutes(
     if (!body?.repositories?.length) {
       return reply.code(400).send({ error: "repositories_required" });
     }
+    const githubInstallationId = Number(body.githubInstallationId);
+    if (!Number.isInteger(githubInstallationId) || githubInstallationId <= 0) {
+      return reply.code(400).send({ error: "installation_required" });
+    }
+
+    const userId = ownerUserId(req);
+    if (userId) {
+      const role = await store.getGithubInstallationRole(
+        userId,
+        githubInstallationId,
+      );
+      if (!role) {
+        return reply.code(404).send({ error: "not_found" });
+      }
+      if (role !== "owner") {
+        return reply.code(403).send({ error: "owner_required" });
+      }
+    }
+
+    const creds =
+      process.env.NODE_ENV === "test" ? null : loadGithubAppCreds();
+    const allowed = creds
+      ? await listInstallationRepositories(creds, githubInstallationId)
+      : null;
+    if (creds && allowed && allowed.length === 0) {
+      return reply.code(404).send({ error: "installation_has_no_repos" });
+    }
 
     const install = await store.ensureInstallation({
-      githubInstallationId: body.githubInstallationId ?? 1,
+      githubInstallationId,
       accountLogin: body.accountLogin ?? "local",
       accountType: "User",
     });
@@ -174,8 +208,16 @@ export async function registerProductRoutes(
       const ownerLogin = r.ownerLogin.trim();
       const repoName = r.repoName.trim();
       if (!ownerLogin || !repoName) continue;
+      const fromGithub = allowed?.find(
+        (row) =>
+          row.ownerLogin.toLowerCase() === ownerLogin.toLowerCase() &&
+          row.repoName.toLowerCase() === repoName.toLowerCase(),
+      );
+      if (allowed && !fromGithub) continue;
       const githubRepoId =
-        r.githubRepoId ?? stableGithubRepoId(ownerLogin, repoName);
+        fromGithub?.githubRepoId ??
+        r.githubRepoId ??
+        stableGithubRepoId(ownerLogin, repoName);
       const repo = await store.ensureRepository({
         installationId: install.installationId,
         githubRepoId,
@@ -200,19 +242,25 @@ export async function registerProductRoutes(
       });
     }
 
+    if (connected.length === 0) {
+      return reply.code(400).send({ error: "no_matching_repos" });
+    }
+
     return {
       ok: true,
       installationId: install.installationId,
       githubInstallationId: install.githubInstallationId,
       repositories: connected,
-      note:
-        "Repositories are stored in the analysis store. Analysis still requires a GitHub PR webhook (or seeded job) with App secrets for live Accept.",
+      note: "Repositories are stored. Open a pull request to start a review.",
     };
   });
 
   app.get<{ Params: { id: string; stepId: string } }>(
     "/v1/memory/repositories/:id/plan/steps/:stepId",
     async (req, reply) => {
+      if (!(await denyUnlessRepoOwned(store, req, reply, req.params.id))) {
+        return;
+      }
       const plan = await memory.getLatestPlan(req.params.id);
       if (!plan) return reply.code(404).send({ error: "plan_not_found" });
       const step = plan.steps.find((s) => s.id === req.params.stepId);
@@ -224,6 +272,9 @@ export async function registerProductRoutes(
   app.post<{ Params: { id: string; stepId: string } }>(
     "/v1/memory/repositories/:id/plan/steps/:stepId/prepare",
     async (req, reply) => {
+      if (!(await denyUnlessRepoOwned(store, req, reply, req.params.id))) {
+        return;
+      }
       const stored = await store.getLatestPlan(req.params.id);
       if (!stored) {
         return reply.code(404).send({
@@ -318,6 +369,9 @@ export async function registerProductRoutes(
   app.get<{ Params: { id: string; changeSetId: string } }>(
     "/v1/memory/repositories/:id/change-sets/:changeSetId",
     async (req, reply) => {
+      if (!(await denyUnlessRepoOwned(store, req, reply, req.params.id))) {
+        return;
+      }
       const cs = await store.getStoredChangeSet(req.params.changeSetId);
       if (!cs) return reply.code(404).send({ error: "not_found" });
       const correctionId = cs.correctionId;
@@ -351,6 +405,9 @@ export async function registerProductRoutes(
   app.get<{ Params: { id: string } }>(
     "/v1/memory/repositories/:id/events",
     async (req, reply) => {
+      if (!(await denyUnlessRepoOwned(store, req, reply, req.params.id))) {
+        return;
+      }
       const repo = await store.getRepository(req.params.id);
       if (!repo) return reply.code(404).send({ error: "not_found" });
       const rows = await store.listHistoryEvents(req.params.id, 80);
@@ -371,6 +428,12 @@ export async function registerProductRoutes(
     Params: { id: string };
     Body: { posture?: Posture; installState?: InstallState };
   }>("/v1/memory/repositories/:id/settings", async (req, reply) => {
+    if (!(await denyUnlessRepoOwned(store, req, reply, req.params.id))) {
+      return;
+    }
+    if (!(await denyUnlessRepoOwnerRole(store, req, reply, req.params.id))) {
+      return;
+    }
     const raw = req.body as unknown;
     const body =
       Buffer.isBuffer(raw)

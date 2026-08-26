@@ -1,15 +1,19 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthLayout } from "../../components/AuthLayout";
 import { Button } from "../../components/ui/Button";
 import { useSession } from "../../lib/SessionContext";
-import { postAuthPath } from "../../lib/session";
+import { hydrateSessionFromWorkspace } from "../../lib/hydrateSession";
+import { peekPendingInvite, takePendingInvite } from "../../lib/pendingInvite";
+import { isInvitePath, postAuthPath } from "../../lib/session";
 import { isSupabaseConfigured } from "../../lib/supabase";
 import { signUpWithPassword } from "../../lib/supabaseAuth";
 
-/** AUTH-SIGNUP */
 export function SignupPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const next = searchParams.get("next") ?? peekPendingInvite();
+  const inviteFlow = next ? isInvitePath(next.split("?")[0] ?? next) : false;
   const { setSession } = useSession();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,7 +32,7 @@ export function SignupPage() {
       return;
     }
     if (!isSupabaseConfigured) {
-      setError("Supabase Auth is not configured (missing VITE_SUPABASE_*).");
+      setError("Sign-up is not available right now.");
       return;
     }
     setBusy(true);
@@ -39,24 +43,24 @@ export function SignupPage() {
       return;
     }
     if (!result.session) {
-      setInfo(
-        "Check your email to confirm your account, then sign in.",
-      );
+      setInfo("Check your email to confirm your account, then sign in.");
       return;
     }
     setSession(result.session);
-    navigate(postAuthPath(result.session));
+    const hydrated = await hydrateSessionFromWorkspace(result.session);
+    setSession(hydrated);
+    navigate(postAuthPath(hydrated, next ?? takePendingInvite()));
   }
 
   return (
     <AuthLayout
-      headline="Create your DevRefract account."
-      sub="Then connect the GitHub App and choose which repositories to review."
+      title="Create account"
+      lede={
+        inviteFlow
+          ? "Join your team’s Refract workspace — you don’t need to install the GitHub App again."
+          : "Then connect GitHub and choose repositories to review."
+      }
     >
-      <h2 className="auth-form-title">Create account</h2>
-      <p className="auth-form-lede">
-        This is your DevRefract identity — separate from the GitHub App.
-      </p>
       <form className="auth-form" onSubmit={onSubmit}>
         <label className="field">
           <span className="field-label">Name</span>
@@ -105,7 +109,7 @@ export function SignupPage() {
           />
         </label>
         {error ? <p className="auth-error">{error}</p> : null}
-        {info ? <p className="gate-note">{info}</p> : null}
+        {info ? <p className="auth-form-lede">{info}</p> : null}
         <Button
           type="submit"
           variant="primary"

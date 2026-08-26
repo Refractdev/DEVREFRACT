@@ -16,6 +16,21 @@ import type {
 } from "@devrefract/shared";
 import { MAX_JOB_ATTEMPTS } from "@devrefract/shared";
 import type { DevRefractSupabase } from "./client.js";
+import { jobLeaseMs } from "./jobLease.js";
+import {
+  createInviteToken,
+  hashInviteToken,
+  inviteExpiresAt,
+  isInviteEmail,
+  normalizeInviteEmail,
+  type AcceptInviteResult,
+  type InstallationRole,
+  type InviteMemberResult,
+  type RemoveMemberResult,
+  type SetMemberRoleResult,
+  type WorkspaceInvite,
+  type WorkspaceMember,
+} from "./workspaceMembership.js";
 
 export interface EnsuredInstall {
   installationId: string;
@@ -40,6 +55,20 @@ export interface StoredRepository {
   installState: InstallState;
   posture: Posture;
 }
+
+export type ClaimInstallationResult = {
+  installationId: string;
+  githubInstallationId: number;
+  status: "claimed" | "already_owned" | "unavailable" | "member_blocked";
+};
+
+export type OwnedInstallation = {
+  installationId: string;
+  githubInstallationId: number;
+  accountLogin?: string;
+  accountType?: string;
+  role: InstallationRole;
+};
 
 export type RepoAttention =
   | "none"
@@ -125,6 +154,59 @@ export interface AnalysisStore {
     commitSha: string,
   ): Promise<boolean>;
   claimJob(owner: string): Promise<JobRecord | null>;
+  /** Return crashed leases to pending. Called before claimJob. */
+  reclaimExpiredLeases(maxAgeMs?: number): Promise<number>;
+  /** Bind a product user to a GitHub App installation (first claimer wins). */
+  claimInstallation(
+    userId: string,
+    githubInstallationId: number,
+    meta?: { accountLogin?: string; accountType?: string; email?: string },
+  ): Promise<ClaimInstallationResult>;
+  listInstallationsForOwner(userId: string): Promise<OwnedInstallation[]>;
+  listRepositoriesForOwner(
+    userId: string,
+    githubInstallationId?: number,
+  ): Promise<StoredRepository[]>;
+  userOwnsRepository(userId: string, repositoryId: string): Promise<boolean>;
+  userOwnsGithubInstallation(
+    userId: string,
+    githubInstallationId: number,
+  ): Promise<boolean>;
+  upsertUserProfile(
+    userId: string,
+    profile: { email?: string; displayName?: string },
+  ): Promise<void>;
+  getGithubInstallationRole(
+    userId: string,
+    githubInstallationId: number,
+  ): Promise<InstallationRole | null>;
+  listMembers(githubInstallationId: number): Promise<WorkspaceMember[]>;
+  listInvites(githubInstallationId: number): Promise<WorkspaceInvite[]>;
+  inviteMember(input: {
+    actorUserId: string;
+    githubInstallationId: number;
+    email: string;
+  }): Promise<InviteMemberResult>;
+  acceptInvite(input: {
+    userId: string;
+    email: string;
+    token: string;
+  }): Promise<AcceptInviteResult>;
+  revokeInvite(input: {
+    actorUserId: string;
+    inviteId: string;
+  }): Promise<"ok" | "not_found" | "forbidden">;
+  setMemberRole(input: {
+    actorUserId: string;
+    githubInstallationId: number;
+    userId: string;
+    role: InstallationRole;
+  }): Promise<SetMemberRoleResult | "forbidden">;
+  removeMember(input: {
+    actorUserId: string;
+    githubInstallationId: number;
+    userId: string;
+  }): Promise<RemoveMemberResult | "forbidden">;
   completeJob(jobId: string, status: "succeeded" | "failed", error?: string): Promise<void>;
   /**
    * Retry with backoff while attempts &lt; max; otherwise permanent fail.
@@ -446,7 +528,469 @@ export function createSupabaseAnalysisStore(
       });
     },
 
+    async reclaimExpiredLeases(maxAgeMs = jobLeaseMs()) {
+      const cutoff = new Date(Date.now() - maxAgeMs).toISOString();
+      const now = new Date().toISOString();
+      const { data, error } = await db
+        .from("jobs")
+        .update({
+          status: "pending",
+          lease_owner: null,
+          leased_at: null,
+          available_at: now,
+          updated_at: now,
+        })
+        .eq("status", "leased")
+        .or(`leased_at.lt.${cutoff},leased_at.is.null`)
+        .select("id");
+      if (error) throw error;
+      return data?.length ?? 0;
+    },
+
+    async claimInstallation(userId, githubInstallationId, meta) {
+      if (meta?.email) {
+        await this.upsertUserProfile(userId, { email: meta.email });
+      }
+      const install = await this.ensureInstallation({
+        githubInstallationId,
+        accountLogin: meta?.accountLogin,
+        accountType: meta?.accountType,
+      });
+      const { data: owners, error: listErr } = await db
+        .from("installation_owners")
+        .select("user_id")
+        .eq("installation_id", install.installationId);
+      if (listErr) throw listErr;
+      const rows = owners ?? [];
+      if (rows.some((row) => row.user_id === userId)) {
+        return { ...install, status: "already_owned" as const };
+      }
+      if (rows.length > 0) {
+        const email = meta?.email ? normalizeInviteEmail(meta.email) : "";
+        if (email) {
+          const joined = await joinViaPendingInvite(db, {
+            userId,
+            email,
+            installationId: install.installationId,
+            githubInstallationId,
+          });
+          if (joined) return { ...install, status: "claimed" as const };
+        }
+        return { ...install, status: "unavailable" as const };
+      }
+      const isMemberElsewhere = await this.listInstallationsForOwner(userId)
+        .then((owned) => owned.some((o) => o.role === "member"))
+        .catch(() => false);
+      if (isMemberElsewhere) {
+        return { ...install, status: "member_blocked" as const };
+      }
+      const { error } = await db.from("installation_owners").insert({
+        user_id: userId,
+        installation_id: install.installationId,
+        github_installation_id: githubInstallationId,
+        role: "owner",
+      });
+      if (error) {
+        if (error.code === "23505") {
+          return { ...install, status: "already_owned" as const };
+        }
+        throw error;
+      }
+      return { ...install, status: "claimed" as const };
+    },
+
+    async listInstallationsForOwner(userId) {
+      const { data: owners, error } = await db
+        .from("installation_owners")
+        .select("installation_id, github_installation_id, role")
+        .eq("user_id", userId);
+      if (error) throw error;
+      const ids = [...new Set((owners ?? []).map((o) => o.installation_id as string))];
+      if (ids.length === 0) return [];
+      const { data: installs, error: iErr } = await db
+        .from("installations")
+        .select("id, github_installation_id, account_login, account_type")
+        .in("id", ids);
+      if (iErr) throw iErr;
+      const roleByInstall = new Map(
+        (owners ?? []).map((o) => [
+          o.installation_id as string,
+          (o.role as InstallationRole | null) ?? "owner",
+        ]),
+      );
+      return (installs ?? []).map((row) => ({
+        installationId: row.id as string,
+        githubInstallationId: row.github_installation_id as number,
+        accountLogin: (row.account_login as string | null) ?? undefined,
+        accountType: (row.account_type as string | null) ?? undefined,
+        role: roleByInstall.get(row.id as string) ?? "owner",
+      }));
+    },
+
+    async listRepositoriesForOwner(userId, githubInstallationId) {
+      const owned = await this.listInstallationsForOwner(userId);
+      const scoped = githubInstallationId
+        ? owned.filter((o) => o.githubInstallationId === githubInstallationId)
+        : owned;
+      const installationIds = scoped.map((o) => o.installationId);
+      if (installationIds.length === 0) return [];
+      const { data, error } = await db
+        .from("repositories")
+        .select("id, installation_id, owner_login, name, install_state, posture")
+        .in("installation_id", installationIds)
+        .order("owner_login")
+        .order("name");
+      if (error) throw error;
+      return (data ?? []).map((r) => ({
+        id: r.id as string,
+        installationId: r.installation_id as string,
+        ownerLogin: r.owner_login as string,
+        repoName: r.name as string,
+        installState: r.install_state as InstallState,
+        posture: r.posture as Posture,
+      }));
+    },
+
+    async userOwnsGithubInstallation(userId, githubInstallationId) {
+      const { data, error } = await db
+        .from("installation_owners")
+        .select("user_id")
+        .eq("user_id", userId)
+        .eq("github_installation_id", githubInstallationId)
+        .maybeSingle();
+      if (error) throw error;
+      return Boolean(data);
+    },
+
+    async userOwnsRepository(userId, repositoryId) {
+      const repo = await this.getRepository(repositoryId);
+      if (!repo) return false;
+      const { data, error } = await db
+        .from("installation_owners")
+        .select("user_id")
+        .eq("user_id", userId)
+        .eq("installation_id", repo.installationId)
+        .maybeSingle();
+      if (error) throw error;
+      return Boolean(data);
+    },
+
+    async upsertUserProfile(userId, profile) {
+      const email = profile.email
+        ? normalizeInviteEmail(profile.email)
+        : undefined;
+      const { error } = await db.from("profiles").upsert(
+        {
+          id: userId,
+          ...(email ? { email } : {}),
+          ...(profile.displayName ? { display_name: profile.displayName } : {}),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" },
+      );
+      if (error) throw error;
+    },
+
+    async getGithubInstallationRole(userId, githubInstallationId) {
+      const { data, error } = await db
+        .from("installation_owners")
+        .select("role")
+        .eq("user_id", userId)
+        .eq("github_installation_id", githubInstallationId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return ((data.role as InstallationRole | null) ?? "owner") as InstallationRole;
+    },
+
+    async listMembers(githubInstallationId) {
+      const { data: owners, error } = await db
+        .from("installation_owners")
+        .select("user_id, role, created_at")
+        .eq("github_installation_id", githubInstallationId)
+        .order("created_at");
+      if (error) throw error;
+      const rows = owners ?? [];
+      const ids = rows.map((r) => r.user_id as string);
+      const profiles = new Map<string, { email?: string; displayName?: string }>();
+      if (ids.length > 0) {
+        const { data: profileRows, error: pErr } = await db
+          .from("profiles")
+          .select("id, email, display_name")
+          .in("id", ids);
+        if (pErr) throw pErr;
+        for (const p of profileRows ?? []) {
+          profiles.set(p.id as string, {
+            email: (p.email as string | null) ?? undefined,
+            displayName: (p.display_name as string | null) ?? undefined,
+          });
+        }
+      }
+      return rows.map((r) => {
+        const profile = profiles.get(r.user_id as string);
+        return {
+          userId: r.user_id as string,
+          role: ((r.role as InstallationRole | null) ?? "owner") as InstallationRole,
+          email: profile?.email,
+          displayName: profile?.displayName,
+          createdAt: r.created_at as string,
+        };
+      });
+    },
+
+    async listInvites(githubInstallationId) {
+      const now = new Date().toISOString();
+      const { data, error } = await db
+        .from("installation_invites")
+        .select("id, email, status, expires_at, created_at, invited_by")
+        .eq("github_installation_id", githubInstallationId)
+        .eq("status", "pending")
+        .gt("expires_at", now)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map((row) => ({
+        id: row.id as string,
+        email: row.email as string,
+        status: "pending" as const,
+        expiresAt: row.expires_at as string,
+        createdAt: row.created_at as string,
+        invitedBy: row.invited_by as string,
+      }));
+    },
+
+    async inviteMember(input) {
+      if (!isInviteEmail(input.email)) return { status: "invalid_email" };
+      const email = normalizeInviteEmail(input.email);
+      const role = await this.getGithubInstallationRole(
+        input.actorUserId,
+        input.githubInstallationId,
+      );
+      if (!role) return { status: "not_found" };
+      if (role !== "owner") return { status: "forbidden" };
+
+      const owned = await this.listInstallationsForOwner(input.actorUserId);
+      const install = owned.find(
+        (o) => o.githubInstallationId === input.githubInstallationId,
+      );
+      if (!install) return { status: "not_found" };
+
+      const members = await this.listMembers(input.githubInstallationId);
+      if (
+        members.some(
+          (m) => m.email && normalizeInviteEmail(m.email) === email,
+        )
+      ) {
+        return { status: "already_member" };
+      }
+
+      const { token, tokenHash } = createInviteToken();
+      const expiresAt = inviteExpiresAt();
+      const { data: existing, error: existingErr } = await db
+        .from("installation_invites")
+        .select("id")
+        .eq("installation_id", install.installationId)
+        .eq("email", email)
+        .eq("status", "pending")
+        .maybeSingle();
+      if (existingErr) throw existingErr;
+
+      if (existing) {
+        const { error } = await db
+          .from("installation_invites")
+          .update({
+            token_hash: tokenHash,
+            expires_at: expiresAt,
+            invited_by: input.actorUserId,
+          })
+          .eq("id", existing.id);
+        if (error) throw error;
+        return {
+          status: "rotated",
+          inviteId: existing.id as string,
+          token,
+          email,
+          expiresAt,
+        };
+      }
+
+      const { data: created, error } = await db
+        .from("installation_invites")
+        .insert({
+          installation_id: install.installationId,
+          github_installation_id: input.githubInstallationId,
+          email,
+          token_hash: tokenHash,
+          invited_by: input.actorUserId,
+          status: "pending",
+          expires_at: expiresAt,
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return {
+        status: "created",
+        inviteId: created.id as string,
+        token,
+        email,
+        expiresAt,
+      };
+    },
+
+    async acceptInvite(input) {
+      const email = normalizeInviteEmail(input.email);
+      await this.upsertUserProfile(input.userId, { email });
+      const tokenHash = hashInviteToken(input.token);
+      const { data: invite, error } = await db
+        .from("installation_invites")
+        .select(
+          "id, installation_id, github_installation_id, email, status, expires_at",
+        )
+        .eq("token_hash", tokenHash)
+        .maybeSingle();
+      if (error) throw error;
+      if (!invite) return { status: "not_found" };
+      if (invite.status === "revoked") return { status: "revoked" };
+      if (invite.status === "expired") return { status: "expired" };
+      if (new Date(invite.expires_at as string).getTime() <= Date.now()) {
+        await db
+          .from("installation_invites")
+          .update({ status: "expired" })
+          .eq("id", invite.id);
+        return { status: "expired" };
+      }
+      if (normalizeInviteEmail(invite.email as string) !== email) {
+        return { status: "email_mismatch" };
+      }
+
+      const { data: installRow, error: iErr } = await db
+        .from("installations")
+        .select("account_login")
+        .eq("id", invite.installation_id)
+        .maybeSingle();
+      if (iErr) throw iErr;
+
+      const { data: existing } = await db
+        .from("installation_owners")
+        .select("role")
+        .eq("user_id", input.userId)
+        .eq("installation_id", invite.installation_id)
+        .maybeSingle();
+
+      if (!existing) {
+        const { error: insertErr } = await db.from("installation_owners").insert({
+          user_id: input.userId,
+          installation_id: invite.installation_id,
+          github_installation_id: invite.github_installation_id,
+          role: "member",
+        });
+        if (insertErr && insertErr.code !== "23505") throw insertErr;
+      }
+
+      if (invite.status === "pending") {
+        const { error: upErr } = await db
+          .from("installation_invites")
+          .update({
+            status: "accepted",
+            accepted_at: new Date().toISOString(),
+          })
+          .eq("id", invite.id);
+        if (upErr) throw upErr;
+      }
+
+      const role =
+        ((existing?.role as InstallationRole | null) ?? "member") as InstallationRole;
+      return {
+        status: existing ? "already_member" : "accepted",
+        installationId: invite.installation_id as string,
+        githubInstallationId: invite.github_installation_id as number,
+        accountLogin: (installRow?.account_login as string | null) ?? undefined,
+        role,
+      };
+    },
+
+    async revokeInvite(input) {
+      const { data: invite, error } = await db
+        .from("installation_invites")
+        .select("id, github_installation_id, status")
+        .eq("id", input.inviteId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!invite) return "not_found";
+      const role = await this.getGithubInstallationRole(
+        input.actorUserId,
+        invite.github_installation_id as number,
+      );
+      if (role !== "owner") return "forbidden";
+      if (invite.status !== "pending") return "ok";
+      const { error: upErr } = await db
+        .from("installation_invites")
+        .update({ status: "revoked" })
+        .eq("id", invite.id);
+      if (upErr) throw upErr;
+      return "ok";
+    },
+
+    async setMemberRole(input) {
+      const actorRole = await this.getGithubInstallationRole(
+        input.actorUserId,
+        input.githubInstallationId,
+      );
+      if (actorRole !== "owner") return "forbidden";
+      const { data: target, error } = await db
+        .from("installation_owners")
+        .select("user_id, role")
+        .eq("user_id", input.userId)
+        .eq("github_installation_id", input.githubInstallationId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!target) return "not_found";
+      const current = ((target.role as InstallationRole | null) ?? "owner") as InstallationRole;
+      if (current === "owner" && input.role === "member") {
+        const owners = await countOwners(db, input.githubInstallationId);
+        if (owners <= 1) return "last_owner";
+      }
+      const { error: upErr } = await db
+        .from("installation_owners")
+        .update({ role: input.role })
+        .eq("user_id", input.userId)
+        .eq("github_installation_id", input.githubInstallationId);
+      if (upErr) throw upErr;
+      return "ok";
+    },
+
+    async removeMember(input) {
+      const actorRole = await this.getGithubInstallationRole(
+        input.actorUserId,
+        input.githubInstallationId,
+      );
+      if (!actorRole) return "not_found";
+      if (actorRole !== "owner" && input.actorUserId !== input.userId) {
+        return "forbidden";
+      }
+      const { data: target, error } = await db
+        .from("installation_owners")
+        .select("user_id, role")
+        .eq("user_id", input.userId)
+        .eq("github_installation_id", input.githubInstallationId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!target) return "not_found";
+      const current = ((target.role as InstallationRole | null) ?? "owner") as InstallationRole;
+      if (current === "owner") {
+        const owners = await countOwners(db, input.githubInstallationId);
+        if (owners <= 1) return "last_owner";
+      }
+      const { error: delErr } = await db
+        .from("installation_owners")
+        .delete()
+        .eq("user_id", input.userId)
+        .eq("github_installation_id", input.githubInstallationId);
+      if (delErr) throw delErr;
+      return "ok";
+    },
+
     async claimJob(owner) {
+      await this.reclaimExpiredLeases();
       const { data: candidates, error } = await db
         .from("jobs")
         .select("id, type, status, payload, attempts")
@@ -1284,6 +1828,59 @@ function mapCorrection(data: Record<string, unknown>): StoredCorrection {
     files,
     changeSetId: (data.change_set_id as string | null) ?? undefined,
   };
+}
+
+async function countOwners(
+  db: DevRefractSupabase,
+  githubInstallationId: number,
+): Promise<number> {
+  const { data, error } = await db
+    .from("installation_owners")
+    .select("user_id")
+    .eq("github_installation_id", githubInstallationId)
+    .eq("role", "owner");
+  if (error) throw error;
+  return data?.length ?? 0;
+}
+
+async function joinViaPendingInvite(
+  db: DevRefractSupabase,
+  input: {
+    userId: string;
+    email: string;
+    installationId: string;
+    githubInstallationId: number;
+  },
+): Promise<boolean> {
+  const now = new Date().toISOString();
+  const { data: invite, error } = await db
+    .from("installation_invites")
+    .select("id")
+    .eq("installation_id", input.installationId)
+    .eq("email", input.email)
+    .eq("status", "pending")
+    .gt("expires_at", now)
+    .maybeSingle();
+  if (error) throw error;
+  if (!invite) return false;
+
+  const { error: insertErr } = await db.from("installation_owners").insert({
+    user_id: input.userId,
+    installation_id: input.installationId,
+    github_installation_id: input.githubInstallationId,
+    role: "member",
+  });
+  if (insertErr && insertErr.code !== "23505") throw insertErr;
+
+  const { error: upErr } = await db
+    .from("installation_invites")
+    .update({
+      status: "accepted",
+      accepted_at: now,
+    })
+    .eq("id", invite.id);
+  if (upErr) throw upErr;
+  return true;
 }
 
 // silence unused import warnings for payload types used in docs

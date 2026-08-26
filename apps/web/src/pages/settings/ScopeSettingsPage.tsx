@@ -11,31 +11,44 @@ const MANAGE_SCOPE =
 export function ScopeSettingsPage({
   repositories,
   connected,
+  canEdit = true,
 }: {
   repositories: MemoryRepository[];
   connected: boolean;
+  canEdit?: boolean;
 }) {
   return (
     <div className="settings-group">
       <header className="settings-group-head">
         <h2>Scope</h2>
-        <p>Repositories DevRefract is allowed to review.</p>
+        <p>
+          Repositories DevRefract is allowed to review.
+          {!canEdit ? " Only an Owner can change Scope." : ""}
+        </p>
       </header>
       <div className="settings-surface">
         {!connected || repositories.length === 0 ? (
           <div className="settings-row">
             <div>
-              <div className="settings-row-label">No repositories in scope</div>
+              <div className="settings-row-label">
+                {canEdit
+                  ? "No repositories in scope"
+                  : "Repositories in scope"}
+              </div>
               <p className="settings-row-desc">
-                Connect GitHub and choose repositories to watch.
+                {canEdit
+                  ? "Connect GitHub and choose repositories to watch."
+                  : "Only an Owner can change which repositories are in scope."}
               </p>
             </div>
-            <ButtonLink
-              to={connected ? MANAGE_SCOPE : "/install"}
-              className="btn-sm"
-            >
-              {connected ? "Choose repositories" : "Connect GitHub"}
-            </ButtonLink>
+            {canEdit ? (
+              <ButtonLink
+                to={connected ? MANAGE_SCOPE : "/install"}
+                className="btn-sm"
+              >
+                {connected ? "Choose repositories" : "Connect GitHub"}
+              </ButtonLink>
+            ) : null}
           </div>
         ) : (
           <>
@@ -74,17 +87,19 @@ export function ScopeSettingsPage({
                 </Link>
               );
             })}
-            <div className="settings-row">
-              <div>
-                <div className="settings-row-label">Add or remove</div>
-                <p className="settings-row-desc">
-                  Change which repositories DevRefract can review.
-                </p>
+            {canEdit ? (
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Add or remove</div>
+                  <p className="settings-row-desc">
+                    Change which repositories DevRefract can review.
+                  </p>
+                </div>
+                <ButtonLink to={MANAGE_SCOPE} className="btn-sm">
+                  Manage scope
+                </ButtonLink>
               </div>
-              <ButtonLink to={MANAGE_SCOPE} className="btn-sm">
-                Manage scope
-              </ButtonLink>
-            </div>
+            ) : null}
           </>
         )}
       </div>

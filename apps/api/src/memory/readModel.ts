@@ -114,11 +114,20 @@ const FIXTURE_OUTCOMES_WARM: MemoryOutcomeRow[] = [
 ];
 
 export interface MemoryReadModel {
-  listRepositories(): Promise<MemoryRepository[]>;
-  getOverview(): Promise<MemoryOverview>;
+  listRepositories(
+    ownerUserId?: string,
+    githubInstallationId?: number,
+  ): Promise<MemoryRepository[]>;
+  getOverview(
+    ownerUserId?: string,
+    githubInstallationId?: number,
+  ): Promise<MemoryOverview>;
   getHistory(repositoryId: string): Promise<MemoryHistory>;
   getMergeChecks(repositoryId: string): Promise<MemoryMergeChecks | null>;
-  getAccount(): Promise<MemoryAccount>;
+  getAccount(
+    ownerUserId?: string,
+    githubInstallationId?: number,
+  ): Promise<MemoryAccount>;
   /** Phase G.1 */
   getLatestPlan(repositoryId: string): Promise<MemoryImprovementPlan | null>;
   getRepositoryIntegrity(
@@ -264,9 +273,11 @@ export function createStoreMemoryReadModel(
   const demo = Boolean(process.env.DEVREFRACT_MEMORY_DEMO);
 
   return {
-    async listRepositories() {
+    async listRepositories(ownerUserId, githubInstallationId) {
       if (demo) return fixtures.listRepositories();
-      const repos = await store.listRepositories();
+      const repos = ownerUserId
+        ? await store.listRepositoriesForOwner(ownerUserId, githubInstallationId)
+        : await store.listRepositories();
       const out: MemoryRepository[] = [];
       for (const r of repos) {
         const [attention, openPrCount] = await Promise.all([
@@ -285,8 +296,19 @@ export function createStoreMemoryReadModel(
       }
       return out;
     },
-    async getOverview() {
+    async getOverview(ownerUserId, githubInstallationId) {
       if (demo) return fixtures.getOverview();
+      if (ownerUserId) {
+        const repos = await store.listRepositoriesForOwner(
+          ownerUserId,
+          githubInstallationId,
+        );
+        const ids = new Set(repos.map((r) => r.id));
+        const outcomes = (await store.listOutcomes()).filter((o) =>
+          ids.has(o.repositoryId),
+        );
+        return buildOverview(outcomes.map(toMemoryRow));
+      }
       const outcomes = await store.listOutcomes();
       return buildOverview(outcomes.map(toMemoryRow));
     },
@@ -312,9 +334,11 @@ export function createStoreMemoryReadModel(
             : "Installed — analyzes and reports. Not claiming merge protection. Use GitHub branch protection to Require the DevRefract check when ready.",
       };
     },
-    async getAccount() {
+    async getAccount(ownerUserId, githubInstallationId) {
       if (demo) return fixtures.getAccount();
-      const repos = await store.listRepositories();
+      const repos = ownerUserId
+        ? await store.listRepositoriesForOwner(ownerUserId, githubInstallationId)
+        : await store.listRepositories();
       return {
         displayName: "Local developer",
         githubConnected: repos.length > 0,

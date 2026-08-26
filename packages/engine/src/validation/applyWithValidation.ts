@@ -25,12 +25,11 @@ export function applyCorrectionWithValidation(input: {
   const entries = correctionFileEntries(correction);
   return runMutationLifecycle({
     files: input.files,
-    mutations: entries
-      .filter((e) => e.kind !== "delete")
-      .map((e) => ({
-        path: e.path,
-        afterContent: e.newContent,
-      })),
+    mutations: entries.map((e) => ({
+      path: e.path,
+      afterContent: e.kind === "delete" ? "" : e.newContent,
+      remove: e.kind === "delete",
+    })),
     context: input.context,
     confidenceBefore: correction.confidence ?? 80,
     signatureId: correction.audit?.signatureId,

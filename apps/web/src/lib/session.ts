@@ -31,6 +31,11 @@ export type Session = {
   connectedRepositoryIds?: string[];
   /** Last connect honesty note from API */
   connectNote?: string;
+  /** Real GitHub App installation id (not a demo placeholder) */
+  githubInstallationId?: number;
+  githubAccountLogin?: string;
+  /** Owner vs Member on the active installation. */
+  workspaceRole?: "owner" | "member";
   createdAt: string;
 };
 
@@ -99,17 +104,60 @@ export function createSessionFromAccount(input: {
   };
 }
 
-/** First-run complete when GitHub App is marked installed and ≥1 repo selected. */
+/** First-run complete: Owner picked repos, or Member joined the installation. */
 export function isOnboardingComplete(session: Session | null): boolean {
-  if (!session) return false;
-  return (
-    session.githubAppInstalled && session.selectedRepos.length > 0
-  );
+  if (!session?.githubAppInstalled || !session.githubInstallationId) {
+    return false;
+  }
+  if (session.workspaceRole === "member") return true;
+  return session.selectedRepos.length > 0;
 }
 
-/** Post-auth landing: install flow until onboarding is done. */
-export function postAuthPath(session: Session | null): string {
+export function safeNextPath(raw: string | null | undefined): string | null {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
+  if (raw.startsWith("/login") || raw.startsWith("/signup")) return null;
+  return raw;
+}
+
+export function isInvitePath(pathname: string): boolean {
+  return /^\/invite\/[^/]+$/.test(pathname);
+}
+
+/** Post-auth landing: honor invite links, then product, then install. */
+export function postAuthPath(
+  session: Session | null,
+  next?: string | null,
+): string {
+  const safe = safeNextPath(next);
+  if (safe && isInvitePath(safe.split("?")[0] ?? safe)) return safe;
   return isOnboardingComplete(session) ? "/" : "/install";
+}
+
+export type WorkspaceBootstrap = {
+  githubInstallationId: number;
+  accountLogin?: string;
+  role: "owner" | "member";
+  repositories: Array<{
+    repositoryId: string;
+    ownerLogin: string;
+    repoName: string;
+    fullName: string;
+  }>;
+};
+
+export function applyWorkspaceBootstrap(
+  session: Session,
+  workspace: WorkspaceBootstrap,
+): Session {
+  return {
+    ...session,
+    githubAppInstalled: true,
+    githubInstallationId: workspace.githubInstallationId,
+    githubAccountLogin: workspace.accountLogin,
+    workspaceRole: workspace.role,
+    selectedRepos: workspace.repositories.map((r) => r.fullName),
+    connectedRepositoryIds: workspace.repositories.map((r) => r.repositoryId),
+  };
 }
 
 /** Public install URL for the DevRefract GitHub App (not OAuth). */
@@ -142,9 +190,5 @@ export function applyTheme(pref: ThemePreference | undefined): void {
   document.documentElement.dataset.theme = resolveTheme(pref);
 }
 
-/** Demo repos offered on connect/pick (local) */
-export const INSTALL_CANDIDATE_REPOS = [
-  { id: "repo_demo_1", fullName: "acme/checkout-web" },
-  { id: "repo_demo_2", fullName: "acme/billing-api" },
-  { id: "repo_demo_3", fullName: "acme/design-system" },
-] as const;
+/** GitHub redirects here after App install when Setup URL is this path. */
+export const GITHUB_APP_SETUP_PATH = "/install/callback";

@@ -58,12 +58,66 @@ export interface PublishCopyInput {
   gateEffect?: GateEffect;
   /** AI Code Receipt for PR comment + check summary */
   receipt?: AiCodeReceipt;
+  /** When a packaged RestructurePlan is the Accept payload */
+  restructureAccept?: RestructureAcceptCopy | null;
 }
 
 export interface CheckAction {
   label: string;
   identifier: string;
   description?: string;
+}
+
+export interface RestructureAcceptCopy {
+  source: string;
+  destination: string;
+  importRewriteCount: number;
+  deletesSource: boolean;
+}
+
+export function describeRestructureAccept(input: {
+  improvementPlan?: Pick<ImprovementPlan, "planSteps"> | null;
+  corrections?: Array<{
+    id: string;
+    ready?: boolean;
+    files?: Array<{ path: string; kind: string }>;
+  }>;
+}): RestructureAcceptCopy | undefined {
+  const step = input.improvementPlan?.planSteps.find(
+    (s) => s.restructurePlanId && s.correctionId,
+  );
+  const corr =
+    (step?.correctionId
+      ? input.corrections?.find((c) => c.id === step.correctionId)
+      : undefined) ??
+    input.corrections?.find(
+      (c) => c.ready && c.files?.some((f) => f.kind === "delete"),
+    );
+  if (!corr?.files?.length) return undefined;
+  const deleted = corr.files.filter((f) => f.kind === "delete");
+  const created = corr.files.filter((f) => f.kind === "create");
+  const modified = corr.files.filter((f) => f.kind === "modify");
+  if (deleted.length === 0 && created.length === 0) return undefined;
+  return {
+    source: deleted[0]?.path ?? "",
+    destination: created[0]?.path ?? "",
+    importRewriteCount: modified.length,
+    deletesSource: deleted.length > 0,
+  };
+}
+
+export function formatRestructureAcceptLine(r: RestructureAcceptCopy): string {
+  const bits: string[] = [];
+  if (r.source && r.destination) {
+    bits.push(`Move \`${r.source}\` → \`${r.destination}\``);
+  }
+  if (r.importRewriteCount > 0) {
+    bits.push(
+      `rewrite ${r.importRewriteCount} import${r.importRewriteCount === 1 ? "" : "s"}`,
+    );
+  }
+  if (r.deletesSource) bits.push("delete source");
+  return bits.join(" · ");
 }
 
 export interface CheckCopy {
@@ -245,6 +299,18 @@ export function buildPublishCopy(input: PublishCopyInput): {
         : gateLabel === "FAIL"
           ? "\n\nFAIL signal — Installed mode does not claim merge protection."
           : "";
+    const restructureLine = input.restructureAccept
+      ? formatRestructureAcceptLine(input.restructureAccept)
+      : "";
+    const restructureActions: CheckAction[] = restructureLine
+      ? [
+          {
+            label: "Accept Restructure",
+            identifier: "accept_restructure",
+            description: "Move, rewrite imports, delete source",
+          },
+        ]
+      : [];
 
     return {
       check: {
@@ -252,11 +318,13 @@ export function buildPublishCopy(input: PublishCopyInput): {
           ? `DevRefract — ${gateLabel}`
           : "DevRefract — Corrections ready",
         summary:
-          input.receipt?.summary ??
+          restructureLine ||
+          input.receipt?.summary ||
           `${readyCount} ready Correction${readyCount === 1 ? "" : "s"} available for Accept.`,
         conclusion: gateConclusion ?? "action_required",
         status: "completed",
         actions: [
+          ...restructureActions,
           {
             label: "Accept Correction",
             identifier: "accept_correction",
@@ -267,7 +335,7 @@ export function buildPublishCopy(input: PublishCopyInput): {
             identifier: "dismiss",
             description: "Dismiss for this PR (not sticky)",
           },
-        ],
+        ].slice(0, 3),
       },
       comment: {
         body: commentShell(
@@ -276,7 +344,9 @@ export function buildPublishCopy(input: PublishCopyInput): {
               ? `## Gate: ${gateLabel} · Verdict: Corrections ready`
               : "## Verdict: Corrections ready",
             "",
-            "A deterministic Correct is ready. Use **Accept Correction** on the DevRefract check to apply (bot commit + revalidation).",
+            restructureLine
+              ? `A structural move is ready: **${restructureLine}**. Use **Accept Restructure** on the DevRefract check (bot commit + validate + rollback). This is not Healthy until the source delete is committed.`
+              : "A deterministic Correct is ready. Use **Accept Correction** on the DevRefract check to apply (bot commit + revalidation).",
             "",
             receiptBlock,
             "Signature instances:",

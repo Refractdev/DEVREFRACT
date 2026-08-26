@@ -186,7 +186,7 @@ export async function ingestCheckRunAction(
     return { enqueued: true, jobId };
   }
 
-  if (identifier === "accept_correction") {
+  if (identifier === "accept_correction" || identifier === "accept_restructure") {
     const correction = await store.getReadyCorrectionForPr(
       pr.pullRequestId,
       event.check_run.head_sha,
