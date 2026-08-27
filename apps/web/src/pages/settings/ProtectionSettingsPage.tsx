@@ -8,6 +8,7 @@ import type {
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon";
 import { memoryApi } from "../../lib/memoryApi";
+import { useToast } from "../../lib/ToastContext";
 import { postureLabel } from "./shared";
 
 const POSTURES: Posture[] = ["relaxed", "balanced", "strict"];
@@ -24,14 +25,17 @@ function postureHint(posture: Posture): string {
 export function ProtectionSettingsPage({
   repositories,
   connected,
+  canEdit = true,
   onRepositoryUpdated,
 }: {
   repositories: MemoryRepository[];
   connected: boolean;
+  canEdit?: boolean;
   onRepositoryUpdated: (repository: MemoryRepository) => void;
 }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
 
   async function patch(
     repoId: string,
@@ -52,9 +56,13 @@ export function ProtectionSettingsPage({
     try {
       const result = await memoryApi.updateRepositorySettings(repoId, next);
       onRepositoryUpdated(result.repository);
+      toast({ tone: "success", message: "Settings saved" });
     } catch (e) {
       onRepositoryUpdated(current);
-      setError(e instanceof Error ? e.message : "Could not save settings.");
+      const message =
+        e instanceof Error ? e.message : "Could not save settings.";
+      setError(message);
+      toast({ tone: "error", message });
     } finally {
       setBusyId(null);
     }
@@ -67,6 +75,7 @@ export function ProtectionSettingsPage({
         <p>
           How strictly DevRefract judges each repository — and whether you claim
           a required GitHub check. Accept still stays on GitHub.
+          {!canEdit ? " Only an Owner can change Protection and Scope." : ""}
         </p>
       </header>
 
@@ -80,8 +89,11 @@ export function ProtectionSettingsPage({
               </p>
             </div>
             <ButtonLink
-              to={connected ? MANAGE_SCOPE : "/install"}
+              to={connected && canEdit ? MANAGE_SCOPE : "/install"}
               className="btn-sm"
+              onClick={(e) => {
+                if (!canEdit) e.preventDefault();
+              }}
             >
               {connected ? "Manage scope" : "Connect GitHub"}
             </ButtonLink>
@@ -145,7 +157,7 @@ export function ProtectionSettingsPage({
                             ? "settings-segment-btn active"
                             : "settings-segment-btn"
                         }
-                        disabled={busy}
+                        disabled={busy || !canEdit}
                         onClick={() => {
                           if (repo.posture === p) return;
                           void patch(repo.id, { posture: p });
@@ -169,7 +181,7 @@ export function ProtectionSettingsPage({
                     <Button
                       variant={protectedRepo ? "default" : "primary"}
                       className="btn-sm"
-                      disabled={busy}
+                      disabled={busy || !canEdit}
                       onClick={() =>
                         void patch(repo.id, {
                           installState: protectedRepo ? "installed" : "enforced",

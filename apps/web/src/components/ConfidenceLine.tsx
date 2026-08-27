@@ -42,7 +42,7 @@ export function ConfidenceLine({
     return (
       <div className="confidence-line-empty">
         {coldStart
-          ? "The trust chart appears after enough complete analyzed merges."
+          ? "Needs more complete merges before this chart is honest."
           : "No caught or shipped findings to chart yet."}
       </div>
     );

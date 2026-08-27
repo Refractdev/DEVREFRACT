@@ -22,6 +22,8 @@ export {
   pendingCheckCopy,
   timeoutErrorCopy,
   formatAiCodeReceiptSection,
+  describeRestructureAccept,
+  formatRestructureAcceptLine,
   PR_SUMMARY_MARKER,
 } from "./verdict/publishCopy.js";
 export { buildAiCodeReceipt } from "./receipt/buildAiCodeReceipt.js";
@@ -165,5 +167,6 @@ export type {
   CheckCopy,
   CommentCopy,
   CheckAction,
+  RestructureAcceptCopy,
 } from "./verdict/publishCopy.js";
 export type { PackagedCorrection } from "./transforms/types.js";

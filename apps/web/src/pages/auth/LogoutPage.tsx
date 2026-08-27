@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { ButtonLink } from "../../components/ui/Button";
-import { Logo } from "../../components/ui/Logo";
+import { AuthLayout } from "../../components/AuthLayout";
 import { useSession } from "../../lib/SessionContext";
 
-/** AUTH-LOGOUT */
 export function LogoutPage() {
   const { signOut } = useSession();
   useEffect(() => {
@@ -11,17 +10,12 @@ export function LogoutPage() {
   }, [signOut]);
 
   return (
-    <div className="gate">
-      <div className="gate-card">
-        <Logo variant="mark" size={30} className="gate-logo" />
-        <h1>Signed out</h1>
-        <p className="lede">Session cleared on this device.</p>
-        <div className="gate-actions">
-          <ButtonLink variant="primary" to="/login">
-            Sign in
-          </ButtonLink>
-        </div>
+    <AuthLayout title="Signed out" lede="Session cleared on this device.">
+      <div className="gate-actions">
+        <ButtonLink variant="primary" to="/login">
+          Sign in
+        </ButtonLink>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

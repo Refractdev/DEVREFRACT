@@ -42,6 +42,7 @@ export function createInstancesAndCorrections(
 ): { instances: Instance[]; corrections: PackagedCorrection[] } {
   const byFp = new Map<string, Instance>();
   const corrections: PackagedCorrection[] = [];
+  const readyPaths = new Set<string>();
   const commitSha = context.commitSha ?? "unknown";
   const skipSandbox = Boolean(context.skipSandboxValidation);
 
@@ -190,7 +191,15 @@ export function createInstancesAndCorrections(
           (skipSandbox || provenImprovement);
 
         if (ready) {
-          correctionReady = true;
+          if (readyPaths.has(c.filePath)) {
+            correctionReady = false;
+          } else {
+            readyPaths.add(c.filePath);
+            correctionReady = true;
+          }
+        }
+
+        if (correctionReady) {
           const src = files[c.filePath] ?? "";
           const lines = src.split(/\r?\n/);
           const originalSnippet = lines

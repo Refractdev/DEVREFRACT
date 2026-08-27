@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { MemoryAccount, MemoryRepository } from "@devrefract/shared";
+import type { WorkspaceSnapshot } from "../lib/memoryApi";
 import type { Session } from "../lib/session";
 import { CommandPalette } from "./CommandPalette";
 import { Icon, type IconName } from "./ui/Icon";
@@ -16,6 +17,8 @@ const NAV: ReadonlyArray<{
   { to: "/repositories", label: "Repositories", end: false, icon: "repo" },
   { to: "/pull-requests", label: "Pull requests", end: false, icon: "pull-request" },
   { to: "/insights", label: "Insights", end: false, icon: "insights" },
+  { to: "/workspace", label: "People", end: false, icon: "users" },
+  { to: "/settings/protection", label: "Settings", end: false, icon: "settings" },
 ];
 
 const MOD_KEY =
@@ -24,7 +27,6 @@ const MOD_KEY =
     ? "⌘"
     : "Ctrl";
 
-/** Remount key for page enter — keep Settings shell stable across sections. */
 function pageTransitionKey(pathname: string): string {
   if (pathname === "/settings" || pathname.startsWith("/settings/")) {
     return "settings";
@@ -37,17 +39,24 @@ export function AppShell({
   online,
   repositories,
   account: _account,
+  workspace,
+  onSwitchWorkspace,
 }: {
   session: Session;
   online: boolean;
   repositories: MemoryRepository[];
   account: MemoryAccount;
+  workspace: WorkspaceSnapshot | null;
+  onSwitchWorkspace: (githubInstallationId: number) => void;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const footRef = useRef<HTMLDivElement>(null);
+  const switcherRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -56,24 +65,41 @@ export function AppShell({
         e.preventDefault();
         setPaletteOpen((v) => !v);
       }
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setSwitcherOpen(false);
+        setNavOpen(false);
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !switcherOpen) return;
     function onPointer(e: MouseEvent) {
-      if (footRef.current && !footRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (footRef.current && !footRef.current.contains(target)) {
         setMenuOpen(false);
+      }
+      if (switcherRef.current && !switcherRef.current.contains(target)) {
+        setSwitcherOpen(false);
       }
     }
     document.addEventListener("mousedown", onPointer);
     return () => document.removeEventListener("mousedown", onPointer);
-  }, [menuOpen]);
+  }, [menuOpen, switcherOpen]);
+
+  useEffect(() => {
+    setNavOpen(false);
+  }, [location.pathname]);
 
   const handle = session.user.login || session.user.displayName;
+  const orgLabel =
+    workspace?.accountLogin ||
+    session.githubAccountLogin ||
+    "Workspace";
+  const installations = workspace?.installations ?? [];
   const displayLabel = session.user.displayName || handle;
   const initials =
     displayLabel.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "DR";
@@ -87,12 +113,67 @@ export function AppShell({
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      {navOpen ? (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Close navigation"
+          onClick={() => setNavOpen(false)}
+        />
+      ) : null}
+
+      <aside className={navOpen ? "sidebar open" : "sidebar"}>
         <div className="sidebar-brand">
           <Link to="/">
             <Logo variant="mark" size={18} className="sidebar-brand-mark" />
             <span className="sidebar-brand-name">DevRefract</span>
           </Link>
+        </div>
+
+        <div className="sidebar-switcher" ref={switcherRef}>
+          <button
+            type="button"
+            className="sidebar-switcher-btn"
+            onClick={() => setSwitcherOpen((v) => !v)}
+            aria-expanded={switcherOpen}
+            aria-haspopup="listbox"
+            aria-label="Switch workspace"
+          >
+            <span className="sidebar-switcher-name">{orgLabel}</span>
+            <Icon name="chevron-down" size={12} />
+          </button>
+          {switcherOpen ? (
+            <div className="sidebar-switcher-menu" role="listbox">
+              {installations.map((row) => {
+                const active =
+                  row.githubInstallationId ===
+                  (workspace?.githubInstallationId ??
+                    session.githubInstallationId);
+                return (
+                  <button
+                    key={row.githubInstallationId}
+                    type="button"
+                    className={
+                      active
+                        ? "sidebar-switcher-item active"
+                        : "sidebar-switcher-item"
+                    }
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => {
+                      setSwitcherOpen(false);
+                      if (!active) onSwitchWorkspace(row.githubInstallationId);
+                    }}
+                  >
+                    <span>{row.accountLogin}</span>
+                    <span className="sidebar-switcher-role">
+                      {row.role === "owner" ? "Owner" : "Member"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
 
         <button
@@ -112,9 +193,13 @@ export function AppShell({
               key={item.to}
               to={item.to}
               end={item.end}
-              className={({ isActive }) =>
-                isActive ? "sidebar-item active" : "sidebar-item"
-              }
+              className={({ isActive }) => {
+                const active =
+                  item.to.startsWith("/settings")
+                    ? location.pathname.startsWith("/settings")
+                    : isActive;
+                return active ? "sidebar-item active" : "sidebar-item";
+              }}
             >
               <Icon name={item.icon} size={16} className="sidebar-item-icon" />
               <span>{item.label}</span>
@@ -157,19 +242,6 @@ export function AppShell({
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false);
-                  navigate("/settings/protection");
-                }}
-              >
-                <Icon name="settings" size={15} className="sidebar-menu-item-icon" />
-                <span>Settings</span>
-              </button>
-              <div className="sidebar-menu-sep" aria-hidden />
-              <button
-                type="button"
-                className="sidebar-menu-item"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
                   navigate("/logout");
                 }}
               >
@@ -182,6 +254,16 @@ export function AppShell({
       </aside>
 
       <div className="app-main">
+        <div className="mobile-topbar">
+          <button
+            type="button"
+            className="mobile-topbar-btn"
+            onClick={() => setNavOpen(true)}
+          >
+            Menu
+          </button>
+          <span className="sidebar-brand-name">DevRefract</span>
+        </div>
         <main className="main">
           <div
             key={pageTransitionKey(location.pathname)}

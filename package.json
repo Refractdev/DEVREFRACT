@@ -8,14 +8,18 @@
     "build": "pnpm -r run build",
     "test": "pnpm --filter @devrefract/engine test && pnpm --filter @devrefract/github test && pnpm --filter @devrefract/database test && pnpm --filter @devrefract/api test && pnpm --filter @devrefract/worker test",
     "smoke": "node scripts/smoke.mjs",
+    "smoke:go-live": "node scripts/smoke-go-live.mjs",
     "smoke:product": "pnpm --filter @devrefract/engine exec vitest run src/smoke/runProductSmoke.test.ts",
     "seed:local": "pnpm --filter @devrefract/database exec vitest run src/seedLocal.test.ts",
     "dev:web": "pnpm --filter @devrefract/web dev",
     "dev:api": "pnpm --filter @devrefract/api dev",
-    "dev:worker": "pnpm --filter @devrefract/worker dev"
+    "dev:worker": "pnpm --filter @devrefract/worker dev",
+    "start:api": "pnpm --filter @devrefract/api start",
+    "start:worker": "pnpm --filter @devrefract/worker start",
+    "start:prod": "node scripts/start-production.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "devDependencies": {
     "husky": "^9.1.7",

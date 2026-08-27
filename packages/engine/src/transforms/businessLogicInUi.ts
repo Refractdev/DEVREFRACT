@@ -1,5 +1,11 @@
 import ts from "typescript";
 import type { DetectorCandidate, FileMap } from "../types.js";
+import {
+  addBindingNames,
+  addParameterNames,
+  collectFreeRefs,
+  paramTypeAnnotation,
+} from "../parsing/freeVars.js";
 import { unifiedDiff } from "./diff.js";
 import { relativeImportPath, uniqueUnusedPath } from "./paths.js";
 import type { MultiFileTransformResult } from "./types.js";
@@ -67,10 +73,170 @@ function qualifies(fn: ts.FunctionLikeDeclaration): boolean {
   return arith >= 2 && branches >= 1 && isPureEnough(fn);
 }
 
+function collectComponentBindings(fn: ts.FunctionLikeDeclaration): Set<string> {
+  const into = new Set<string>();
+  addParameterNames(fn.parameters, into);
+  if (!fn.body || !ts.isBlock(fn.body)) return into;
+  for (const stmt of fn.body.statements) {
+    if (ts.isVariableStatement(stmt)) {
+      for (const d of stmt.declarationList.declarations) {
+        addBindingNames(d.name, into);
+      }
+    }
+    if (ts.isFunctionDeclaration(stmt) && stmt.name) {
+      into.add(stmt.name.text);
+    }
+  }
+  return into;
+}
+
+function rebuildFunctionExport(
+  fn: ts.FunctionLikeDeclaration,
+  name: string,
+  extraParams: Array<{ name: string; type: string }>,
+  sourceFile: ts.SourceFile,
+): string {
+  const existing = fn.parameters.map((p) => p.getText(sourceFile));
+  const extras = extraParams.map((p) => `${p.name}: ${p.type}`);
+  const params = [...existing, ...extras].join(", ");
+  const typeParams = fn.typeParameters
+    ? `<${fn.typeParameters.map((t) => t.getText(sourceFile)).join(", ")}>`
+    : "";
+  const returnType = fn.type ? `: ${fn.type.getText(sourceFile)}` : "";
+  if (!fn.body) return `export function ${name}() {}`;
+  const bodyText = ts.isBlock(fn.body)
+    ? fn.body.getText(sourceFile)
+    : `{ return ${fn.body.getText(sourceFile)}; }`;
+  return `export function ${name}${typeParams}(${params})${returnType} ${bodyText}`;
+}
+
+function identifierUsagesAreCallable(
+  root: ts.Node,
+  name: string,
+  skip: ts.Node,
+): { ok: boolean; calls: ts.CallExpression[] } {
+  const calls: ts.CallExpression[] = [];
+  let ok = true;
+  const visit = (node: ts.Node) => {
+    if (node === skip) return;
+    if (ts.isIdentifier(node) && node.text === name) {
+      const p = node.parent;
+      if (ts.isCallExpression(p) && p.expression === node) {
+        calls.push(p);
+      } else if (
+        (ts.isFunctionDeclaration(p) && p.name === node) ||
+        (ts.isVariableDeclaration(p) && p.name === node) ||
+        (ts.isBindingElement(p) && p.name === node)
+      ) {
+        // declaration of the helper
+      } else {
+        ok = false;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(root);
+  return { ok, calls };
+}
+
+function resolveRelativeModule(fromFile: string, spec: string): string {
+  if (!spec.startsWith(".")) return spec;
+  const fromDir = fromFile.replace(/\\/g, "/").split("/").slice(0, -1);
+  for (const p of spec.split("/")) {
+    if (p === "." || p === "") continue;
+    if (p === "..") fromDir.pop();
+    else fromDir.push(p);
+  }
+  return fromDir.join("/");
+}
+
+function typeNamesUsed(typeTexts: string[]): Set<string> {
+  const names = new Set<string>();
+  for (const t of typeTexts) {
+    for (const m of t.matchAll(/\b[A-Z][A-Za-z0-9_]*\b/g)) {
+      if (
+        m[0] !== "Promise" &&
+        m[0] !== "Array" &&
+        m[0] !== "Record" &&
+        m[0] !== "Partial" &&
+        m[0] !== "Readonly"
+      ) {
+        names.add(m[0]);
+      }
+    }
+  }
+  return names;
+}
+
+function collectTypeImportLines(
+  sourceFile: ts.SourceFile,
+  fromFile: string,
+  toFile: string,
+  typeNames: Set<string>,
+): string[] {
+  const lines: string[] = [];
+  for (const stmt of sourceFile.statements) {
+    if (!ts.isImportDeclaration(stmt) || !stmt.importClause) continue;
+    const named = stmt.importClause.namedBindings;
+    if (!named || !ts.isNamedImports(named)) continue;
+    const picked = named.elements.filter((el) => {
+      const n = el.propertyName?.text ?? el.name.text;
+      return typeNames.has(n);
+    });
+    if (picked.length === 0) continue;
+    if (!ts.isStringLiteral(stmt.moduleSpecifier)) continue;
+    const spec = stmt.moduleSpecifier.text;
+    const resolved = resolveRelativeModule(fromFile, spec);
+    const newSpec = spec.startsWith(".")
+      ? relativeImportPath(toFile, `${resolved}.ts`)
+      : spec;
+    const typeOnly = Boolean(stmt.importClause.isTypeOnly);
+    const names = picked.map((el) => {
+      const n = el.name.text;
+      const elType = !typeOnly && el.isTypeOnly ? "type " : "";
+      return el.propertyName
+        ? `${elType}${el.propertyName.text} as ${n}`
+        : `${elType}${n}`;
+    });
+    lines.push(
+      typeOnly
+        ? `import type { ${names.join(", ")} } from "${newSpec}";`
+        : `import { ${names.join(", ")} } from "${newSpec}";`,
+    );
+  }
+  return lines;
+}
+
+function extraParamsForFn(
+  fn: ts.FunctionLikeDeclaration,
+  componentBindings: Set<string>,
+  siblingNames: Set<string>,
+  sourceFile: ts.SourceFile,
+): { extra: Array<{ name: string; type: string }> } | null {
+  const ignore = new Set(siblingNames);
+  const free = collectFreeRefs(fn, ignore);
+  const leftover: string[] = [];
+  const extraNames: string[] = [];
+  for (const n of [...free].sort()) {
+    if (siblingNames.has(n)) continue;
+    if (componentBindings.has(n)) extraNames.push(n);
+    else leftover.push(n);
+  }
+  if (leftover.length > 0) return null;
+  const atPos = fn.getStart(sourceFile);
+  return {
+    extra: extraNames.map((name) => ({
+      name,
+      type: paramTypeAnnotation(sourceFile, name, atPos),
+    })),
+  };
+}
+
 /**
  * Extract nested pure domain helpers from a flagged UI component into domain/.
- * Moves nested function declarations and const arrow / function-expression helpers.
- * Does not invent logic or extract inline-only math.
+ * Closures over component bindings become parameters + rewritten call sites.
+ * If a helper closes over non-component names (or is passed as a callback),
+ * that helper is skipped — never copy a nested zero-arg closure verbatim.
  */
 export function transformBusinessLogicInUi(
   files: FileMap,
@@ -87,7 +253,6 @@ export function transformBusinessLogicInUi(
     candidate.filePath.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
 
-  // Component covering the candidate start line
   let componentName: string | undefined;
   let componentFn: ts.FunctionLikeDeclaration | undefined;
 
@@ -121,29 +286,29 @@ export function transformBusinessLogicInUi(
     return null;
   }
 
+  const componentBindings = collectComponentBindings(componentFn);
+
   type Nested = {
     name: string;
-    /** AST node spanning the full statement to remove */
     removeNode: ts.Node;
-    /** Text exported into domain module */
     exportText: string;
+    extraNames: string[];
+    calls: ts.CallExpression[];
   };
-  const nested: Nested[] = [];
+  const candidates: Array<{
+    name: string;
+    removeNode: ts.Node;
+    fn: ts.FunctionLikeDeclaration;
+  }> = [];
 
   for (const stmt of componentFn.body.statements) {
     if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body) {
       if (qualifies(stmt)) {
-        const text = stmt.getText(sourceFile).trim();
-        nested.push({
-          name: stmt.name.text,
-          removeNode: stmt,
-          exportText: /^export\s/.test(text) ? text : `export ${text}`,
-        });
+        candidates.push({ name: stmt.name.text, removeNode: stmt, fn: stmt });
       }
       continue;
     }
 
-    // const helper = (...) => { ... } / function (...) { ... }
     if (ts.isVariableStatement(stmt) && stmt.declarationList.declarations.length === 1) {
       const decl = stmt.declarationList.declarations[0]!;
       if (!ts.isIdentifier(decl.name) || !decl.initializer) continue;
@@ -155,27 +320,36 @@ export function transformBusinessLogicInUi(
         continue;
       }
       if (!qualifies(init)) continue;
-
-      const name = decl.name.text;
-      const params = init.parameters.map((p) => p.getText(sourceFile)).join(", ");
-      const typeParams = init.typeParameters
-        ? `<${init.typeParameters.map((t) => t.getText(sourceFile)).join(", ")}>`
-        : "";
-      const returnType = init.type
-        ? `: ${init.type.getText(sourceFile)}`
-        : "";
-      let bodyText: string;
-      if (ts.isBlock(init.body)) {
-        bodyText = init.body.getText(sourceFile);
-      } else {
-        bodyText = `{ return ${init.body.getText(sourceFile)}; }`;
-      }
-      nested.push({
-        name,
-        removeNode: stmt,
-        exportText: `export function ${name}${typeParams}(${params})${returnType} ${bodyText}`,
-      });
+      candidates.push({ name: decl.name.text, removeNode: stmt, fn: init });
     }
+  }
+
+  const siblingNames = new Set(candidates.map((c) => c.name));
+  const nested: Nested[] = [];
+
+  for (const c of candidates) {
+    const lifted = extraParamsForFn(
+      c.fn,
+      componentBindings,
+      siblingNames,
+      sourceFile,
+    );
+    if (!lifted) continue;
+
+    const usages = identifierUsagesAreCallable(
+      componentFn.body,
+      c.name,
+      c.removeNode,
+    );
+    if (lifted.extra.length > 0 && !usages.ok) continue;
+
+    nested.push({
+      name: c.name,
+      removeNode: c.removeNode,
+      exportText: rebuildFunctionExport(c.fn, c.name, lifted.extra, sourceFile),
+      extraNames: lifted.extra.map((e) => e.name),
+      calls: usages.calls,
+    });
   }
 
   type HandlerExtract = {
@@ -199,21 +373,25 @@ export function transformBusinessLogicInUi(
         expr.body &&
         qualifies(expr)
       ) {
+        const lifted = extraParamsForFn(
+          expr,
+          componentBindings,
+          siblingNames,
+          sourceFile,
+        );
+        // Inline handlers that close over component state cannot be
+        // referenced as `onX={fn}` after lifting — refuse rather than copy.
+        if (!lifted || lifted.extra.length > 0) {
+          ts.forEachChild(node, walkHandlers);
+          return;
+        }
         const base = node.name.text.replace(/^on/, "") || `Handler${handlerIdx}`;
         const name = `extract${base.charAt(0).toUpperCase()}${base.slice(1)}`;
         handlerIdx += 1;
-        const params = expr.parameters.map((p) => p.getText(sourceFile)).join(", ");
-        const returnType = expr.type ? `: ${expr.type.getText(sourceFile)}` : "";
-        let bodyText: string;
-        if (ts.isBlock(expr.body)) {
-          bodyText = expr.body.getText(sourceFile);
-        } else {
-          bodyText = `{ return ${expr.body.getText(sourceFile)}; }`;
-        }
         handlers.push({
           name,
           attrNode: node,
-          exportText: `export function ${name}(${params})${returnType} ${bodyText}`,
+          exportText: rebuildFunctionExport(expr, name, [], sourceFile),
         });
       }
     }
@@ -231,32 +409,63 @@ export function transformBusinessLogicInUi(
   const preferred = `${dir}/domain/${componentName}Logic.ts`;
   const logicPath = uniqueUnusedPath(files, preferred);
 
+  const extraTypes: string[] = [];
+  for (const n of nested) {
+    for (const m of n.exportText.matchAll(/:\s*([^,)=]+)/g)) {
+      extraTypes.push(m[1]!.trim());
+    }
+  }
+  const importLines = collectTypeImportLines(
+    sourceFile,
+    candidate.filePath,
+    logicPath,
+    typeNamesUsed(extraTypes),
+  );
+
+  const logicParts = [
+    ...importLines,
+    ...nested.map((n) => n.exportText),
+    ...handlers.map((h) => h.exportText),
+  ];
   const logicContent = `/** Extracted by Refract — UI domain logic boundary */
-${[...nested.map((n) => n.exportText), ...handlers.map((h) => h.exportText)].join("\n\n")}
+${logicParts.join("\n\n")}
 `;
 
-  // Remove nested declarations (reverse order) and add import
-  let next = source;
-  const sorted = [...nested].sort(
-    (a, b) =>
-      b.removeNode.getStart(sourceFile) - a.removeNode.getStart(sourceFile),
-  );
-  for (const n of sorted) {
-    const start = n.removeNode.getStart(sourceFile);
+  type Edit = { start: number; end: number; text: string };
+  const edits: Edit[] = [];
+
+  for (const n of nested) {
+    for (const call of n.calls) {
+      if (n.extraNames.length === 0) continue;
+      const existing = call.arguments.map((a) => a.getText(sourceFile));
+      const args = [...existing, ...n.extraNames].join(", ");
+      edits.push({
+        start: call.getStart(sourceFile),
+        end: call.getEnd(),
+        text: `${n.name}(${args})`,
+      });
+    }
     let end = n.removeNode.getEnd();
-    if (next[end] === "\n") end += 1;
-    next = next.slice(0, start) + next.slice(end);
+    if (source[end] === "\n") end += 1;
+    edits.push({
+      start: n.removeNode.getStart(sourceFile),
+      end,
+      text: "",
+    });
   }
 
-  const sortedHandlers = [...handlers].sort(
-    (a, b) =>
-      b.attrNode.getStart(sourceFile) - a.attrNode.getStart(sourceFile),
-  );
-  for (const h of sortedHandlers) {
-    const start = h.attrNode.getStart(sourceFile);
-    const end = h.attrNode.getEnd();
-    const newAttr = `${h.attrNode.name.getText(sourceFile)}={${h.name}}`;
-    next = next.slice(0, start) + newAttr + next.slice(end);
+  for (const h of handlers) {
+    edits.push({
+      start: h.attrNode.getStart(sourceFile),
+      end: h.attrNode.getEnd(),
+      text: `${h.attrNode.name.getText(sourceFile)}={${h.name}}`,
+    });
+  }
+
+  edits.sort((a, b) => b.start - a.start);
+  let next = source;
+  for (const e of edits) {
+    next = next.slice(0, e.start) + e.text + next.slice(e.end);
   }
 
   const names = [...nested.map((n) => n.name), ...handlers.map((h) => h.name)].sort();

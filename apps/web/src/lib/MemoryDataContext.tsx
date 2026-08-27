@@ -1,16 +1,14 @@
 import { createContext, useContext, type ReactNode } from "react";
-import type {
-  MemoryAccount,
-  MemoryOverview,
-  MemoryRepository,
-} from "@devrefract/shared";
+import type { MemoryAccount, MemoryOverview, MemoryRepository } from "@devrefract/shared";
 import type { Session } from "./session";
+import type { WorkspaceSnapshot } from "./memoryApi";
 
 export type MemoryContext = {
   overview: MemoryOverview;
   repositories: MemoryRepository[];
   account: MemoryAccount;
   session: Session;
+  workspace: WorkspaceSnapshot | null;
   reload: () => void;
   /** Soft refresh — no full-page loading gate. */
   refresh: () => void;

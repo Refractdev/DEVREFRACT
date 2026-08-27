@@ -50,4 +50,30 @@ describe("job retry (Phase 5)", () => {
     expect(await store.hasOpenAnalysisJob("p", "sha1")).toBe(true);
     expect(await store.hasOpenAnalysisJob("p", "other")).toBe(false);
   });
+
+  it("reclaims a leased job after the lease expires", async () => {
+    const store = createMemoryAnalysisStore();
+    const id = await store.enqueueJob({
+      type: "analyze_pull_request",
+      repositoryId: "r",
+      pullRequestId: "p",
+      commitSha: "sha",
+      githubPrNumber: 1,
+      installationId: "i",
+      githubInstallationId: 1,
+      ownerLogin: "o",
+      repoName: "n",
+    });
+
+    const first = await store.claimJob("w1");
+    expect(first?.id).toBe(id);
+    expect(await store.claimJob("w2")).toBeNull();
+
+    const reclaimed = await store.reclaimExpiredLeases(0);
+    expect(reclaimed).toBe(1);
+
+    const second = await store.claimJob("w2");
+    expect(second?.id).toBe(id);
+    expect(second?.leaseOwner).toBe("w2");
+  });
 });

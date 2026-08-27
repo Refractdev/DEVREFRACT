@@ -52,6 +52,16 @@ describe("Phase G.2 product workflow", () => {
   it("1–3: connect repositories, persist analysis plan, retrieve plan", async () => {
     const { app, store, memory } = await buildApp();
 
+    const missingInstall = await app.inject({
+      method: "POST",
+      url: "/v1/repositories/connect",
+      headers: { "content-type": "application/json" },
+      payload: JSON.stringify({
+        repositories: [{ ownerLogin: "acme", repoName: "checkout-web" }],
+      }),
+    });
+    expect(missingInstall.statusCode).toBe(400);
+
     const connect = await app.inject({
       method: "POST",
       url: "/v1/repositories/connect",
@@ -69,7 +79,7 @@ describe("Phase G.2 product workflow", () => {
     };
     expect(connected.repositories).toHaveLength(1);
     expect(connected.repositories[0]!.fullName).toBe("acme/checkout-web");
-    expect(connected.note.toLowerCase()).toContain("stored");
+    expect(connected.note.toLowerCase()).toContain("repositor");
 
     const repoId = connected.repositories[0]!.repositoryId;
     const repos = await store.listRepositories();

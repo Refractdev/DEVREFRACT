@@ -3,6 +3,20 @@ import { Link } from "react-router-dom";
 import type { MemoryOverview, MemoryRepository } from "@devrefract/shared";
 import { ConfidenceLine } from "../components/ConfidenceLine";
 import { ErrorState, LoadingState } from "../components/StateBlock";
+import {
+  Card,
+  CardBody,
+  CardEmpty,
+  CardHeader,
+} from "../components/ui/Card";
+import {
+  DataList,
+  DataRow,
+  DataRowMain,
+  DataRowMeta,
+  DataRowTitle,
+  DataRowTrail,
+} from "../components/ui/DataRow";
 import { ButtonLink } from "../components/ui/Button";
 import { Icon } from "../components/ui/Icon";
 import {
@@ -63,24 +77,29 @@ export function InsightsPage({
 
   if (!connected) {
     return (
-      <section className="page insights-page">
-        <article className="insights-hero">
-          <div className="insights-hero-body">
-            <div className="insights-toolbar">
-              <div>
-                <h1 className="insights-title">Insights</h1>
-                <p className="insights-sub">No trends yet</p>
-              </div>
-              <ButtonLink variant="primary" to="/install">
-                <Icon name="github" size={15} /> Connect GitHub
-              </ButtonLink>
-            </div>
-            <p className="insights-lede">
-              Connect GitHub so DevRefract can build trust history, security
-              posture, and recurring pattern signals across repositories.
-            </p>
+      <section className="page insights-stack">
+        <header className="page-toolbar">
+          <div>
+            <h1 className="page-title">Insights</h1>
+            <p className="page-sub">No trends yet</p>
           </div>
-        </article>
+          <ButtonLink variant="primary" to="/install">
+            <Icon name="github" size={15} /> Connect GitHub
+          </ButtonLink>
+        </header>
+        <Card>
+          <CardHeader title="Trust" />
+          <CardEmpty
+            action={
+              <ButtonLink variant="primary" to="/install">
+                Connect GitHub
+              </ButtonLink>
+            }
+          >
+            Connect GitHub to build review history, security posture, and
+            recurring patterns.
+          </CardEmpty>
+        </Card>
       </section>
     );
   }
@@ -97,201 +116,196 @@ export function InsightsPage({
   }
 
   const { coverage, domains, attention, patterns } = compose;
-  const domainTotal =
-    domains.security +
-    domains.architecture +
-    domains.maintenance +
-    domains.other;
-
   const meta = overview.coldStart
     ? `${overview.outcomeCount}/${overview.coldStartN} merges · waiting for honest trends`
     : `${overview.outcomeCount} outcomes · ${supportCountsLine(overview)}`;
 
   return (
-    <section className="page insights-page">
-      <div className="insights-toolbar">
+    <section className="page insights-stack">
+      <header className="page-toolbar">
         <div>
-          <h1 className="insights-title">Insights</h1>
-          <p className="insights-sub">{meta}</p>
+          <h1 className="page-title">Insights</h1>
+          <p className="page-sub">{meta}</p>
         </div>
-        <p className="insights-hint">No vanity scores — counts and narratives</p>
-      </div>
+      </header>
 
-      <article className="insights-surface insights-trust">
-        <header className="insights-block-head">
-          <h2 className="insights-block-title">Trust over time</h2>
-          {!overview.coldStart ? (
-            <p className="insights-block-meta mono">{supportCountsLine(overview)}</p>
-          ) : null}
-        </header>
+      <Card>
+        <CardHeader
+          title="Trust over time"
+          meta={
+            overview.coldStart
+              ? `${overview.outcomeCount}/${overview.coldStartN}`
+              : supportCountsLine(overview)
+          }
+        />
         {overview.coldStart ? (
-          <div className="insights-empty">
-            <p className="insights-empty-title">Not enough data yet</p>
-            <p className="insights-empty-desc">
-              DevRefract needs {overview.coldStartN} complete analyzed merges
-              before the confidence line can be honest. You have{" "}
-              {overview.outcomeCount}.
-            </p>
-          </div>
+          <CardEmpty>
+            Needs {overview.coldStartN} complete analyzed merges before the
+            chart can be honest. You have {overview.outcomeCount}.
+          </CardEmpty>
         ) : (
-          <div className="insights-trust-chart">
-            <ConfidenceLine
-              stream={compose.stream}
-              coldStart={false}
-              height={140}
-              period={`${overview.outcomeCount} outcomes`}
-            />
-          </div>
+          <CardBody>
+            <div className="ui-stat">
+              <p className="ui-stat-value">{overview.avoided}</p>
+              <p className="ui-stat-cap">
+                caught · {overview.shipped} shipped
+                {overview.neutral > 0 ? ` · ${overview.neutral} skipped` : ""}
+              </p>
+            </div>
+            <div className="chart-in-card">
+              <ConfidenceLine
+                stream={compose.stream}
+                coldStart={false}
+                height={140}
+                period={`${overview.outcomeCount} outcomes`}
+              />
+            </div>
+          </CardBody>
         )}
-      </article>
+      </Card>
 
-      <div className="insights-domains" aria-label="Domains">
+      <div className="insights-metrics">
         {(
           [
-            ["security", domains.security, "Security"],
-            ["architecture", domains.architecture, "Architecture"],
-            ["maintenance", domains.maintenance, "Maintenance"],
+            ["security", domains.security, "Security", "attention areas"],
+            ["architecture", domains.architecture, "Architecture", "areas"],
+            ["maintenance", domains.maintenance, "Maintenance", "areas"],
           ] as const
-        ).map(([key, count, label]) => (
-          <article key={key} className="insights-domain">
-            <p className="insights-domain-label">{label}</p>
-            <p className={`insights-domain-value ${key === "security" && count > 0 ? "warn" : ""}`}>
-              {count}
-            </p>
-            <p className="insights-domain-cap">
-              {key === "security"
-                ? count === 1
-                  ? "attention area"
-                  : "attention areas"
-                : count === 1
-                  ? "area"
-                  : "areas"}
-            </p>
-          </article>
+        ).map(([key, count, label, cap]) => (
+          <Card key={key}>
+            <CardHeader title={label} />
+            <CardBody>
+              <div className="ui-stat">
+                <p
+                  className={
+                    key === "security" && count > 0
+                      ? "ui-stat-value warn"
+                      : "ui-stat-value"
+                  }
+                >
+                  {count}
+                </p>
+                <p className="ui-stat-cap">{cap}</p>
+              </div>
+            </CardBody>
+          </Card>
         ))}
       </div>
 
-      <div className="insights-grid">
-        <article className="insights-surface">
-          <header className="insights-block-head">
-            <h2 className="insights-block-title">Attention areas</h2>
-            {attention.length > 0 ? (
-              <span className="insights-block-badge">{attention.length}</span>
-            ) : null}
-          </header>
+      <div className="overview-grid">
+        <Card>
+          <CardHeader
+            title="Attention areas"
+            meta={attention.length > 0 ? attention.length : undefined}
+          />
           {attention.length === 0 ? (
-            <div className="insights-empty quiet">
-              <p>
-                {domainTotal === 0
-                  ? "No attention areas yet — integrity builds after reviews."
-                  : "No open attention narratives across repositories."}
-              </p>
-            </div>
+            <CardEmpty>
+              No open attention narratives across repositories.
+            </CardEmpty>
           ) : (
-            <ul className="insights-list" aria-label="Attention areas">
-              {attention.slice(0, 12).map((item) => (
-                <li key={`${item.repositoryId}-${item.kind}-${item.title}`}>
-                  <Link
-                    className="insights-row"
+            <CardBody className="flush">
+              <DataList>
+                {attention.slice(0, 12).map((item) => (
+                  <DataRow
+                    key={`${item.repositoryId}-${item.kind}-${item.title}`}
                     to={`/repositories/${item.repositoryId}`}
                   >
-                    <span className="insights-row-main">
-                      <span className="insights-row-title">{item.title}</span>
-                      <span className="insights-row-sub">
+                    <DataRowMain>
+                      <DataRowTitle>{item.title}</DataRowTitle>
+                      <DataRowMeta>
                         <span className="mono">{item.repoLabel}</span>
-                        <span aria-hidden>·</span>
-                        <span className="insights-row-detail">{item.detail}</span>
-                      </span>
-                    </span>
-                    <span className="insights-row-end">
+                        {item.detail ? ` · ${item.detail}` : ""}
+                      </DataRowMeta>
+                    </DataRowMain>
+                    <DataRowTrail>
                       <span className={domainTone(item.kind)}>
                         {domainLabel(item.kind)}
                       </span>
-                      <Icon name="arrow-right" size={12} />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                    </DataRowTrail>
+                  </DataRow>
+                ))}
+              </DataList>
+            </CardBody>
           )}
-        </article>
+        </Card>
 
-        <article className="insights-surface">
-          <header className="insights-block-head">
-            <h2 className="insights-block-title">Coverage</h2>
-            <Link className="insights-block-link" to="/repositories">
-              Repositories <Icon name="arrow-right" size={12} />
-            </Link>
-          </header>
-          <dl className="insights-coverage">
-            <div>
-              <dt>Repositories</dt>
-              <dd>{coverage.repos}</dd>
-            </div>
-            <div>
-              <dt>Protected</dt>
-              <dd>{coverage.protected}</dd>
-            </div>
-            <div>
-              <dt>Need attention</dt>
-              <dd className={coverage.needsAttention > 0 ? "warn" : undefined}>
-                {coverage.needsAttention}
-              </dd>
-            </div>
-            <div>
-              <dt>Open findings</dt>
-              <dd>{coverage.openFindings}</dd>
-            </div>
-            <div>
-              <dt>Security findings</dt>
-              <dd className={coverage.securityFindings > 0 ? "warn" : undefined}>
-                {coverage.securityFindings}
-              </dd>
-            </div>
-            <div>
-              <dt>Correct-ready</dt>
-              <dd className={coverage.correctReady > 0 ? "ok" : undefined}>
-                {coverage.correctReady}
-              </dd>
-            </div>
-          </dl>
-        </article>
+        <Card>
+          <CardHeader
+            title="Coverage"
+            action={
+              <Link className="ui-card-link" to="/repositories">
+                Repos <Icon name="arrow-right" size={12} />
+              </Link>
+            }
+          />
+          <CardBody className="flush">
+            <DataList>
+              <DataRow>
+                <DataRowTitle>Repositories</DataRowTitle>
+                <DataRowTrail>
+                  <span className="mono">{coverage.repos}</span>
+                </DataRowTrail>
+              </DataRow>
+              <DataRow>
+                <DataRowTitle>Protected</DataRowTitle>
+                <DataRowTrail>
+                  <span className="mono">{coverage.protected}</span>
+                </DataRowTrail>
+              </DataRow>
+              <DataRow>
+                <DataRowTitle>Need attention</DataRowTitle>
+                <DataRowTrail>
+                  <span className="mono">{coverage.needsAttention}</span>
+                </DataRowTrail>
+              </DataRow>
+              <DataRow>
+                <DataRowTitle>Open findings</DataRowTitle>
+                <DataRowTrail>
+                  <span className="mono">{coverage.openFindings}</span>
+                </DataRowTrail>
+              </DataRow>
+              <DataRow>
+                <DataRowTitle>Security findings</DataRowTitle>
+                <DataRowTrail>
+                  <span className="mono">{coverage.securityFindings}</span>
+                </DataRowTrail>
+              </DataRow>
+              <DataRow>
+                <DataRowTitle>Correct-ready</DataRowTitle>
+                <DataRowTrail>
+                  <span className="mono">{coverage.correctReady}</span>
+                </DataRowTrail>
+              </DataRow>
+            </DataList>
+          </CardBody>
+        </Card>
       </div>
 
-      <article className="insights-surface">
-        <header className="insights-block-head">
-          <h2 className="insights-block-title">Recurring patterns</h2>
-          {patterns.length > 0 ? (
-            <span className="insights-block-badge">{patterns.length}</span>
-          ) : null}
-        </header>
+      <Card>
+        <CardHeader
+          title="Recurring patterns"
+          meta={patterns.length > 0 ? patterns.length : undefined}
+        />
         {patterns.length === 0 ? (
-          <div className="insights-empty quiet">
-            <p>No recurring AI code patterns yet.</p>
-          </div>
+          <CardEmpty>No recurring patterns yet.</CardEmpty>
         ) : (
-          <>
-            <div className="insights-table-head" aria-hidden>
-              <span>Pattern</span>
-              <span>Domain</span>
-              <span>Count</span>
-            </div>
-            <ul className="insights-table" aria-label="Recurring patterns">
+          <CardBody className="flush">
+            <DataList>
               {patterns.map((p) => (
-                <li key={p.signatureId} className="insights-pattern-row">
-                  <span className="insights-pattern-sig mono" title={p.signatureId}>
-                    {p.signatureId}
-                  </span>
-                  <span className={domainTone(p.domain)}>
-                    {domainLabel(p.domain)}
-                  </span>
-                  <span className="insights-pattern-count mono">{p.count}</span>
-                </li>
+                <DataRow key={p.signatureId}>
+                  <DataRowMain>
+                    <DataRowTitle mono>{p.signatureId}</DataRowTitle>
+                    <DataRowMeta>{domainLabel(p.domain)}</DataRowMeta>
+                  </DataRowMain>
+                  <DataRowTrail>
+                    <span className="mono">{p.count}</span>
+                  </DataRowTrail>
+                </DataRow>
               ))}
-            </ul>
-          </>
+            </DataList>
+          </CardBody>
         )}
-      </article>
+      </Card>
     </section>
   );
 }

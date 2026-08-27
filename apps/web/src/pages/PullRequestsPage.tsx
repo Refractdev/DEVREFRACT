@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import type { MemoryRepository } from "@devrefract/shared";
+import { Card, CardBody, CardEmpty, CardHeader } from "../components/ui/Card";
+import {
+  DataList,
+  DataRow,
+  DataRowMain,
+  DataRowMeta,
+  DataRowTitle,
+  DataRowTrail,
+} from "../components/ui/DataRow";
 import { ButtonLink } from "../components/ui/Button";
 import { Icon } from "../components/ui/Icon";
 import { LoadingState } from "../components/StateBlock";
@@ -79,120 +87,101 @@ export function PullRequestsPage({
     return stream.filter((r) => r.polarity === filter);
   }, [filter, stream]);
 
-  if (!connected) {
-    return (
-      <section className="page prs-page">
-        <article className="prs-hero">
-          <div className="prs-hero-body">
-            <div className="prs-toolbar">
-              <div>
-                <h1 className="prs-title">Pull requests</h1>
-                <p className="prs-sub">No reviews yet</p>
-              </div>
-              <ButtonLink variant="primary" to="/install">
-                <Icon name="github" size={15} /> Connect GitHub
-              </ButtonLink>
-            </div>
-            <p className="prs-lede">
-              Connect GitHub to see pull requests DevRefract has reviewed.
-              Accept and dismiss always happen on GitHub.
-            </p>
-          </div>
-        </article>
-      </section>
-    );
-  }
-
   if (loading) return <LoadingState label="Loading pull requests…" />;
 
-  const meta =
-    counts.total === 0
+  const meta = !connected
+    ? "No reviews yet"
+    : counts.total === 0
       ? "No reviews yet"
       : `${counts.total} review${counts.total === 1 ? "" : "s"} · ${counts.caught} caught · ${counts.shipped} shipped`;
 
   return (
     <section className="page prs-page">
-      <div className="prs-toolbar">
+      <header className="page-toolbar">
         <div>
-          <h1 className="prs-title">Pull requests</h1>
-          <p className="prs-sub">{meta}</p>
+          <h1 className="page-title">Pull requests</h1>
+          <p className="page-sub">{meta}</p>
         </div>
-        <p className="prs-hint">Accept & dismiss on GitHub</p>
-      </div>
+        {connected ? (
+          <p className="page-hint">Accept & dismiss on GitHub</p>
+        ) : (
+          <ButtonLink variant="primary" to="/install">
+            <Icon name="github" size={15} /> Connect GitHub
+          </ButtonLink>
+        )}
+      </header>
 
-      <div className="prs-filters" role="tablist" aria-label="Filter by outcome">
-        {FILTERS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={filter === id}
-            className={filter === id ? "prs-filter active" : "prs-filter"}
-            onClick={() => setFilter(id)}
+      {connected ? (
+        <div className="prs-filters" role="tablist" aria-label="Filter by outcome">
+          {FILTERS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={filter === id}
+              className={filter === id ? "prs-filter active" : "prs-filter"}
+              onClick={() => setFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {!connected || rows.length === 0 ? (
+        <Card>
+          <CardHeader title="Reviews" />
+          <CardEmpty
+            action={
+              !connected ? (
+                <ButtonLink variant="primary" to="/install">
+                  Connect GitHub
+                </ButtonLink>
+              ) : undefined
+            }
           >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {rows.length === 0 ? (
-        <article className="prs-surface prs-empty">
-          <p className="prs-empty-title">
-            {stream.length === 0
-              ? "No reviewed pull requests yet"
-              : "No reviews for this filter"}
-          </p>
-          <p className="prs-empty-desc">
-            {stream.length === 0
-              ? "After merges with complete analysis, reviewed pull requests appear here."
-              : "Try another outcome filter."}
-          </p>
-        </article>
+            {!connected
+              ? "Connect GitHub to see pull requests Refract has reviewed."
+              : stream.length === 0
+                ? "After merges with complete analysis, reviews appear here."
+                : "No reviews for this filter."}
+          </CardEmpty>
+        </Card>
       ) : (
-        <div className="prs-surface">
-          <div className="prs-table-head" aria-hidden>
-            <span>Pull request</span>
-            <span>Pattern</span>
-            <span>Outcome</span>
-            <span>Date</span>
-            <span />
-          </div>
-          <ul className="prs-table">
-            {rows.map((row) => (
-              <li key={row.id}>
-                <Link
-                  className="prs-row"
+        <Card>
+          <CardHeader title="Reviews" meta={rows.length} />
+          <CardBody className="flush">
+            <DataList>
+              {rows.map((row) => (
+                <DataRow
+                  key={row.id}
                   to={`/repositories/${row.repositoryId}`}
                 >
-                  <span className="prs-cell-pr">
-                    <span className="prs-cell-repo mono">{row.repoLabel}</span>
-                    <span className="prs-cell-num mono">
+                  <DataRowMain>
+                    <DataRowTitle mono>{row.repoLabel}</DataRowTitle>
+                    <DataRowMeta>
                       {prNumber(row.pullRequestId)}
-                    </span>
-                  </span>
-                  <span className="prs-cell-pattern mono" title={row.signatureId}>
-                    {row.signatureId}
-                  </span>
-                  <span className="prs-cell-outcome">
+                      {row.signatureId ? ` · ${row.signatureId}` : ""}
+                    </DataRowMeta>
+                  </DataRowMain>
+                  <DataRowTrail>
                     <span className={outcomeTone(row.polarity)}>
                       <span className="prs-outcome-dot" aria-hidden />
                       {polarityLabel(row.polarity)}
                     </span>
-                  </span>
-                  <span className="prs-cell-date">
-                    {new Date(row.mergedAt).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </span>
-                  <span className="prs-cell-trail">
+                    <span className="mono">
+                      {new Date(row.mergedAt).toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
                     <Icon name="chevron" size={14} />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+                  </DataRowTrail>
+                </DataRow>
+              ))}
+            </DataList>
+          </CardBody>
+        </Card>
       )}
     </section>
   );

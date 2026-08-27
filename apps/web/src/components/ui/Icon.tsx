@@ -21,6 +21,7 @@ import {
   Sparkles,
   Users,
   WifiOff,
+  X,
 } from "lucide-react";
 
 export type IconName =
@@ -44,7 +45,8 @@ export type IconName =
   | "users"
   | "wifi-off"
   | "search"
-  | "logout";
+  | "logout"
+  | "close";
 
 const ICONS: Record<Exclude<IconName, "github">, LucideIcon> = {
   overview: Inbox,
@@ -67,6 +69,7 @@ const ICONS: Record<Exclude<IconName, "github">, LucideIcon> = {
   "wifi-off": WifiOff,
   search: Search,
   logout: LogOut,
+  close: X,
 };
 
 type Props = {

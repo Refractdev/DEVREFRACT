@@ -1,5 +1,12 @@
-import { Link } from "react-router-dom";
 import type { MemoryRepository } from "@devrefract/shared";
+import { Card, CardBody, CardEmpty, CardHeader } from "../components/ui/Card";
+import {
+  DataList,
+  DataRow,
+  DataRowMain,
+  DataRowTitle,
+  DataRowTrail,
+} from "../components/ui/DataRow";
 import { ButtonLink } from "../components/ui/Button";
 import { Icon } from "../components/ui/Icon";
 import type { Session } from "../lib/session";
@@ -35,38 +42,15 @@ export function RepositoriesPage({
   session: Session;
   connected: boolean;
 }) {
-  if (!connected) {
-    return (
-      <section className="page repos-page">
-        <article className="repos-hero">
-          <div className="repos-hero-body">
-            <div className="repos-toolbar">
-              <div>
-                <h1 className="repos-title">Repositories</h1>
-                <p className="repos-sub">None connected yet</p>
-              </div>
-              <ButtonLink variant="primary" to="/install">
-                <Icon name="github" size={15} /> Connect GitHub
-              </ButtonLink>
-            </div>
-            <p className="repos-lede">
-              Connect GitHub and choose repositories so DevRefract can review
-              pull requests. Accept stays on GitHub.
-            </p>
-          </div>
-        </article>
-      </section>
-    );
-  }
-
   const sorted = sortRepos(repositories);
   const needsAttention = repositories.filter((r) => r.attention !== "none")
     .length;
   const enforced = repositories.filter((r) => r.installState === "enforced")
     .length;
 
-  const meta =
-    repositories.length === 0
+  const meta = !connected
+    ? "None connected yet"
+    : repositories.length === 0
       ? "No repositories yet"
       : needsAttention > 0
         ? `${repositories.length} connected · ${needsAttention} need${needsAttention === 1 ? "s" : ""} attention`
@@ -74,51 +58,59 @@ export function RepositoriesPage({
 
   return (
     <section className="page repos-page">
-      <div className="repos-toolbar">
+      <header className="page-toolbar">
         <div>
-          <h1 className="repos-title">Repositories</h1>
-          <p className="repos-sub">{meta}</p>
+          <h1 className="page-title">Repositories</h1>
+          <p className="page-sub">{meta}</p>
         </div>
-        <ButtonLink variant="primary" to="/install/repos">
-          Add repositories
+        <ButtonLink
+          variant="primary"
+          to={connected ? "/install/repos" : "/install"}
+        >
+          {connected ? (
+            "Add repositories"
+          ) : (
+            <>
+              <Icon name="github" size={15} /> Connect GitHub
+            </>
+          )}
         </ButtonLink>
-      </div>
+      </header>
 
-      {repositories.length === 0 ? (
-        <article className="repos-surface repos-empty">
-          <p className="repos-empty-title">No repository data yet</p>
-          <p className="repos-empty-desc">
-            Choose repositories so DevRefract can start reviewing pull requests.
-          </p>
-          <ButtonLink variant="default" to="/install/repos">
-            Add repositories
-          </ButtonLink>
-        </article>
+      {!connected || repositories.length === 0 ? (
+        <Card>
+          <CardHeader title="Repositories" />
+          <CardEmpty
+            action={
+              <ButtonLink
+                variant="primary"
+                to={connected ? "/install/repos" : "/install"}
+              >
+                {connected ? "Add repositories" : "Connect GitHub"}
+              </ButtonLink>
+            }
+          >
+            {connected
+              ? "Choose repositories so Refract can start reviewing pull requests."
+              : "Connect GitHub and choose repositories. Accept stays on GitHub."}
+          </CardEmpty>
+        </Card>
       ) : (
-        <div className="repos-surface">
-          <div className="repos-table-head" aria-hidden>
-            <span>Repository</span>
-            <span>Open PRs</span>
-            <span>Attention</span>
-            <span>Protection</span>
-            <span />
-          </div>
-          <ul className="repos-table">
-            {sorted.map((repo) => {
-              const attention = attentionLabel(repo);
-              return (
-                <li key={repo.id}>
-                  <Link
-                    className="repos-row"
-                    to={`/repositories/${repo.id}`}
-                  >
-                    <span className="repos-cell-name mono">
-                      {repo.ownerLogin}/{repo.name}
-                    </span>
-                    <span className="repos-cell-prs">
-                      {repo.openPrCount}
-                    </span>
-                    <span className="repos-cell-attention">
+        <Card>
+          <CardHeader title="In scope" meta={repositories.length} />
+          <CardBody className="flush">
+            <DataList>
+              {sorted.map((repo) => {
+                const attention = attentionLabel(repo);
+                return (
+                  <DataRow key={repo.id} to={`/repositories/${repo.id}`}>
+                    <DataRowMain>
+                      <DataRowTitle mono>
+                        {repo.ownerLogin}/{repo.name}
+                      </DataRowTitle>
+                    </DataRowMain>
+                    <DataRowTrail>
+                      <span className="mono">{repo.openPrCount}</span>
                       {attention ? (
                         <span
                           className={
@@ -129,11 +121,7 @@ export function RepositoriesPage({
                         >
                           {attention}
                         </span>
-                      ) : (
-                        <span className="repos-dash">—</span>
-                      )}
-                    </span>
-                    <span className="repos-cell-protection">
+                      ) : null}
                       <span
                         className={
                           repo.installState === "enforced"
@@ -146,16 +134,14 @@ export function RepositoriesPage({
                           ? "Protected"
                           : "Installed"}
                       </span>
-                    </span>
-                    <span className="repos-cell-trail">
                       <Icon name="chevron" size={14} />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                    </DataRowTrail>
+                  </DataRow>
+                );
+              })}
+            </DataList>
+          </CardBody>
+        </Card>
       )}
     </section>
   );

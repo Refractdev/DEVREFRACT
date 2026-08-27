@@ -3,14 +3,8 @@ import type { RollbackCorrectionJobPayload } from "@devrefract/shared";
 import type { GithubPublisher } from "./processAnalysisJob.js";
 
 /**
- * Phase B/D — restore previous content via bot commit after failed validation.
- * Multi-file: restore all modify ops; delete created files by omitting content
- * is not supported via empty blob — created files are restored only when
- * previousContent was empty (skip) or we write empty? Prefer: only restore
- * paths that have previousContent; created files get empty string delete via
- * not supported — for creates, write empty file is wrong. Git Data API can
- * omit create by... actually we need to delete. Phase D smoke uses FileMap
- * rollback; worker restores modify files and skips pure creates if no prior.
+ * Restore previous content via bot commit after failed validation.
+ * Modify/delete ops restore previousContent; create ops are deleted (sha: null).
  */
 export async function processRollbackCorrectionJob(
   payload: RollbackCorrectionJobPayload,
@@ -26,14 +20,25 @@ export async function processRollbackCorrectionJob(
     return { rolledBack: false, error: "correction_missing" };
   }
 
-  const restoreFiles: Array<{ path: string; content: string }> = [];
+  const restoreFiles: Array<{
+    path: string;
+    content?: string;
+    kind?: "create" | "modify" | "delete";
+  }> = [];
 
   if (correction.files && correction.files.length > 0) {
     for (const f of correction.files) {
-      if (f.kind === "modify" && f.previousContent !== undefined) {
-        restoreFiles.push({ path: f.path, content: f.previousContent });
+      if (f.kind === "create") {
+        restoreFiles.push({ path: f.path, content: "", kind: "delete" });
+        continue;
       }
-      // create: cannot delete via blob easily — restore empty marker not used
+      if (f.previousContent !== undefined) {
+        restoreFiles.push({
+          path: f.path,
+          content: f.previousContent,
+          kind: f.kind === "delete" ? "create" : "modify",
+        });
+      }
     }
   } else if (
     correction.previousFileContent !== undefined &&
@@ -42,6 +47,7 @@ export async function processRollbackCorrectionJob(
     restoreFiles.push({
       path: correction.filePath,
       content: correction.previousFileContent,
+      kind: "modify",
     });
   }
 
@@ -87,6 +93,9 @@ export async function processRollbackCorrectionJob(
         commitSha: result.commitSha,
         applyCommitSha: payload.applyCommitSha,
         restoredPaths: restoreFiles.map((f) => f.path),
+        deletedCreates: restoreFiles
+          .filter((f) => f.kind === "delete")
+          .map((f) => f.path),
         whatRestored: restoreFiles.map((f) => f.path).join(", "),
         whyFailed: payload.reason,
         reason: payload.reason,

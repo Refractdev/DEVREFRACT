@@ -103,6 +103,41 @@ describe("buildPublishCopy", () => {
     expect(comment.body).not.toMatch(/merge blocked/i);
   });
 
+  it("exposes accept_restructure with honest move/delete copy", () => {
+    const { check, comment } = buildPublishCopy({
+      state: "corrections_ready",
+      installState: "installed",
+      readyCorrectionCount: 1,
+      instances: [
+        {
+          signatureId: "layer_violation",
+          filePath: "src/utils/formatMoney.ts",
+          act: "correct",
+        },
+      ],
+      restructureAccept: {
+        source: "src/utils/formatMoney.ts",
+        destination: "src/domain/formatMoney.ts",
+        importRewriteCount: 3,
+        deletesSource: true,
+      },
+    });
+    expect(
+      check.actions?.some((a) => a.identifier === "accept_restructure"),
+    ).toBe(true);
+    expect(
+      check.actions?.some((a) => a.identifier === "accept_correction"),
+    ).toBe(true);
+    expect(check.summary).toContain("src/utils/formatMoney.ts");
+    expect(check.summary).toContain("src/domain/formatMoney.ts");
+    expect(check.summary).toContain("delete source");
+    expect(check.summary.toLowerCase()).not.toContain("healthy");
+    expect(comment.body).toContain("Accept Restructure");
+    expect(comment.body).toContain("delete source");
+    expect(comment.body).toContain("not Healthy");
+    expect(comment.body).not.toMatch(/Verdict: Healthy/);
+  });
+
   it("includes ImprovementPlan and Security section without Accept for Advise", () => {
     const { check, comment } = buildPublishCopy({
       state: "needs_judgment",

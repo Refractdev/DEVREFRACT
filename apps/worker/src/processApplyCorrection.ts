@@ -1,7 +1,12 @@
 import type { AnalysisStore } from "@devrefract/database";
 import type { ApplyCorrectionJobPayload } from "@devrefract/shared";
 import type { FileMap, MutationLifecycleResult, ValidationRecord } from "@devrefract/engine";
-import { applyCorrectionWithValidation } from "@devrefract/engine";
+import {
+  applyChangeSetWithValidation,
+  applyCorrectionWithValidation,
+  applyRestructureWithValidation,
+  getChangeSet,
+} from "@devrefract/engine";
 import type { GithubPublisher } from "./processAnalysisJob.js";
 
 function summarizeValidation(v: ValidationRecord) {
@@ -25,11 +30,63 @@ function summarizeValidation(v: ValidationRecord) {
   };
 }
 
-/**
- * Accept path (Phase B complete):
- * Load FileMap (required) → bot commit → project validate →
- * PASS: verified | WARN: revalidating | FAIL: enqueue rollback_correction
- */
+function botCommitFilesFromCorrection(correction: {
+  filePath: string;
+  newFileContent: string;
+  files?: Array<{
+    path: string;
+    newContent: string;
+    kind?: "create" | "modify" | "delete";
+  }>;
+}): Array<{
+  path: string;
+  content?: string;
+  kind?: "create" | "modify" | "delete";
+}> {
+  if (correction.files && correction.files.length > 0) {
+    return correction.files.map((f) => ({
+      path: f.path,
+      content: f.kind === "delete" ? "" : f.newContent,
+      kind: f.kind ?? "modify",
+    }));
+  }
+  return [
+    {
+      path: correction.filePath,
+      content: correction.newFileContent,
+      kind: "modify",
+    },
+  ];
+}
+
+function applyPackagedCorrection(input: {
+  files: FileMap;
+  correction: Parameters<typeof applyCorrectionWithValidation>[0]["correction"];
+  context: Parameters<typeof applyCorrectionWithValidation>[0]["context"];
+  skipScripts?: boolean;
+}): MutationLifecycleResult {
+  const hasDelete = input.correction.files?.some((f) => f.kind === "delete");
+  const cs = input.correction.changeSetId
+    ? getChangeSet(input.correction.changeSetId)
+    : undefined;
+  if (cs && (hasDelete || cs.kind.startsWith("restructure_"))) {
+    if (cs.kind.startsWith("restructure_")) {
+      return applyRestructureWithValidation({
+        files: input.files,
+        changeSet: cs,
+        context: input.context,
+        skipScripts: input.skipScripts,
+      });
+    }
+    return applyChangeSetWithValidation({
+      files: input.files,
+      changeSet: cs,
+      context: input.context,
+      skipScripts: input.skipScripts,
+    });
+  }
+  return applyCorrectionWithValidation(input);
+}
 export async function processApplyCorrectionJob(
   payload: ApplyCorrectionJobPayload,
   deps: {
@@ -133,17 +190,8 @@ export async function processApplyCorrectionJob(
     },
   });
 
-  const commitFiles =
-    correction.files && correction.files.length > 0
-      ? correction.files
-          .filter((f) => f.kind !== "delete")
-          .map((f) => ({ path: f.path, content: f.newContent }))
-      : [
-          {
-            path: correction.filePath,
-            content: correction.newFileContent,
-          },
-        ];
+  const commitFiles = botCommitFilesFromCorrection(correction);
+  const hasDelete = commitFiles.some((f) => f.kind === "delete");
 
   try {
     const result = await github.createBotCommit({
@@ -154,13 +202,13 @@ export async function processApplyCorrectionJob(
       files: commitFiles,
       filePath: commitFiles[0]?.path,
       newContent: commitFiles[0]?.content,
-      message: `refract: apply correction${correction.changeSetId ? " (multi-file ChangeSet)" : ""}\n\nSigned-off-by: DevRefract <bot@devrefract.dev>`,
+      message: `refract: apply correction${correction.changeSetId ? " (multi-file ChangeSet)" : ""}${hasDelete ? " (includes delete)" : ""}\n\nSigned-off-by: DevRefract <bot@devrefract.dev>`,
     });
 
     await store.updateCorrectionLifecycle(payload.correctionId, "revalidating");
     await store.updateInstanceStatus(payload.instanceId, "accepted");
 
-    const mutation = applyCorrectionWithValidation({
+    const mutation = applyPackagedCorrection({
       files: deps.files,
       correction: {
         id: correction.id,

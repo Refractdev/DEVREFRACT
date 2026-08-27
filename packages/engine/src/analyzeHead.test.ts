@@ -53,22 +53,22 @@ describe("analyzeHead", () => {
     const fetchInst = result.instances.find(
       (i) => i.signatureId === "fetch_in_component",
     );
-    const effectInst = result.instances.find(
-      (i) => i.signatureId === "effect_deps_gap",
-    );
-    const stateInst = result.instances.find(
-      (i) => i.signatureId === "state_explosion",
-    );
-    const leakInst = result.instances.find(
-      (i) => i.signatureId === "effect_leak",
-    );
     expect(fetchInst?.act).toBe("correct");
-    expect(effectInst?.act).toBe("correct");
-    // 0.16: contiguous useState cluster → local hook extract Correct
-    expect(stateInst?.act).toBe("correct");
-    expect(leakInst?.act).toBe("correct");
+    const readyOnUserViews = result.corrections.filter(
+      (c) => c.ready && c.filePath === fetchInst?.filePath,
+    );
+    expect(readyOnUserViews.length).toBe(1);
     expect(result.corrections.length).toBeGreaterThan(0);
     expect(result.corrections.every((c) => c.ready)).toBe(true);
+
+    const readyCountByPath = new Map<string, number>();
+    for (const c of result.corrections) {
+      readyCountByPath.set(
+        c.filePath,
+        (readyCountByPath.get(c.filePath) ?? 0) + 1,
+      );
+    }
+    expect([...readyCountByPath.values()].every((n) => n <= 1)).toBe(true);
 
     for (const inst of result.instances) {
       expect(inst.status).toBe("open");

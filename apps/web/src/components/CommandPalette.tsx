@@ -56,9 +56,16 @@ export function CommandPalette({
         run: () => navigate("/insights"),
       },
       {
+        id: "people",
+        label: "People",
+        hint: "Workspace",
+        group: "Navigate",
+        run: () => navigate("/workspace"),
+      },
+      {
         id: "settings",
         label: "Settings",
-        hint: "Account · GitHub",
+        hint: "Protection · Scope · Account",
         group: "Navigate",
         run: () => onOpenAccount(),
       },

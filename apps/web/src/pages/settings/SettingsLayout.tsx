@@ -23,12 +23,12 @@ export function SettingsLayout({
 
   return (
     <section className="page settings-page">
-      <div className="settings-toolbar">
+      <header className="page-toolbar">
         <div>
-          <h1 className="settings-title">Settings</h1>
-          <p className="settings-sub">{meta}</p>
+          <h1 className="page-title">Settings</h1>
+          <p className="page-sub">{meta}</p>
         </div>
-      </div>
+      </header>
 
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">

@@ -7,18 +7,18 @@
     "dev": "tsx watch --env-file=../../.env src/server.ts",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "start": "node --env-file=../../.env dist/server.js",
+    "start": "tsx src/server.ts",
     "test": "vitest run"
   },
   "dependencies": {
     "@devrefract/database": "workspace:*",
     "@devrefract/github": "workspace:*",
     "@devrefract/shared": "workspace:*",
-    "fastify": "^5.2.0"
+    "fastify": "^5.2.0",
+    "tsx": "^4.19.2"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
-    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^3.0.5"
   }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { useSession } from "../../lib/SessionContext";
+import { useToast } from "../../lib/ToastContext";
 import {
   composeDisplayName,
   type Session,
@@ -32,6 +33,7 @@ function splitName(session: Session): { first: string; last: string } {
 
 export function AccountSettingsPage({ session }: { session: Session }) {
   const { setSession } = useSession();
+  const { toast } = useToast();
   const fileId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -124,6 +126,7 @@ export function AccountSettingsPage({ session }: { session: Session }) {
       },
     });
     setSaved(true);
+    toast({ tone: "success", message: "Settings saved" });
   }
 
   return (

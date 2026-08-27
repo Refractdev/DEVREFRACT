@@ -115,8 +115,8 @@ describe("Phase D — Multi-file Correct", () => {
 
       const service = multi!.files!.find((f) => f.path.includes("services/"));
       expect(service).toBeDefined();
-      expect(service!.newContent).toContain("fetchProductCardData");
-      expect(multi!.newFileContent).toContain("fetchProductCardData");
+      expect(service!.newContent).toContain("fetchProductCardProducts");
+      expect(multi!.newFileContent).toContain("fetchProductCardProducts");
       expect(multi!.newFileContent).not.toMatch(/\bfetch\s*\(/);
 
       const cs = getChangeSet(multi!.changeSetId!);
@@ -130,7 +130,7 @@ describe("Phase D — Multi-file Correct", () => {
       });
       expect(lifecycle.rolledBack).toBe(false);
       expect(["validated", "applying"]).toContain(lifecycle.changeSetStatus);
-      expect(lifecycle.files[service!.path]).toContain("fetchProductCardData");
+      expect(lifecycle.files[service!.path]).toContain("fetchProductCardProducts");
     },
     20_000,
   );
@@ -188,5 +188,53 @@ describe("Phase D — Multi-file Correct", () => {
     // Not all steps must link; at least corrections carry ChangeSet ids
     expect(withCs[0]!.changeSetId).toMatch(/^cs_/);
     void linked;
+  });
+
+  it("applyCorrectionWithValidation honors kind delete", () => {
+    const files: FileMap = {
+      "package.json": JSON.stringify({
+        name: "del-test",
+        private: true,
+        type: "module",
+      }),
+      "src/keep.ts": "export const keep = 1;\n",
+      "src/gone.ts": "export const gone = 1;\n",
+    };
+    const applied = applyCorrectionWithValidation({
+      files,
+      correction: {
+        id: "corr_del",
+        instanceId: "inst_del",
+        analysisRunId: CTX.analysisRunId,
+        pullRequestId: CTX.pullRequestId,
+        ready: true,
+        lifecycle: "available",
+        patchUnified: "diff",
+        newFileContent: files["src/keep.ts"]!,
+        previousFileContent: files["src/keep.ts"]!,
+        filePath: "src/keep.ts",
+        files: [
+          {
+            path: "src/keep.ts",
+            newContent: "export const keep = 2;\n",
+            previousContent: files["src/keep.ts"],
+            kind: "modify",
+          },
+          {
+            path: "src/gone.ts",
+            newContent: "",
+            previousContent: files["src/gone.ts"],
+            kind: "delete",
+          },
+        ],
+        commitSha: "abc",
+        evidence: [],
+        confidence: 88,
+      },
+      context: { ...CTX, skipSandboxValidation: true },
+      skipScripts: true,
+    });
+    expect(applied.files["src/gone.ts"]).toBeUndefined();
+    expect(applied.files["src/keep.ts"]).toContain("keep = 2");
   });
 });

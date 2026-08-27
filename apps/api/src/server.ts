@@ -1,10 +1,5 @@
 import Fastify from "fastify";
-import {
-  createLocalAnalysisStore,
-  createServiceClient,
-  createSupabaseAnalysisStore,
-  type AnalysisStore,
-} from "@devrefract/database";
+import { createConfiguredAnalysisStore } from "@devrefract/database";
 import { verifyWebhookSignature } from "@devrefract/github";
 import { CONFIDENCE_COLD_START_N, DEFAULT_POSTURE } from "@devrefract/shared";
 import {
@@ -21,21 +16,16 @@ import {
   createFixtureMemoryReadModel,
   createStoreMemoryReadModel,
 } from "./memory/readModel.js";
+import { registerCors } from "./http/cors.js";
+import { registerV1Auth } from "./auth/requireUser.js";
+import { registerInstallRoutes } from "./install/routes.js";
 import { registerMemoryRoutes } from "./memory/routes.js";
 import { registerProductRoutes } from "./memory/productRoutes.js";
+import { registerWorkspaceRoutes } from "./workspace/routes.js";
+import { assertProductionApiRuntime } from "./runtime/production.js";
 
-function createStore(): AnalysisStore {
-  const useMemory =
-    process.env.DEVREFRACT_STORE === "memory" ||
-    !process.env.SUPABASE_URL ||
-    !process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (useMemory) {
-    return createLocalAnalysisStore();
-  }
-  return createSupabaseAnalysisStore(createServiceClient());
-}
-
-const store = createStore();
+assertProductionApiRuntime();
+const store = createConfiguredAnalysisStore();
 /**
  * Outcomes from AnalysisStore when not in DEMO mode.
  * DEVREFRACT_MEMORY_DEMO=cold|warm → fixture Overview for local UX without merges.
@@ -67,8 +57,12 @@ app.get("/health", async () => ({
   },
 }));
 
-await registerMemoryRoutes(app, memory);
+await registerCors(app);
+await registerV1Auth(app);
+await registerInstallRoutes(app, store);
+await registerMemoryRoutes(app, memory, store);
 await registerProductRoutes(app, store, memory);
+await registerWorkspaceRoutes(app, store);
 
 app.post("/webhooks/github", async (req, reply) => {
   const raw = req.body as Buffer;

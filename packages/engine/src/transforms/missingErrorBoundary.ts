@@ -30,8 +30,31 @@ export class ErrorBoundary extends Component<Props, { hasError: boolean }> {
 }
 `;
 
+function hasErrorBoundaryImport(source: string): boolean {
+  return /import\s*\{[^}]*\bErrorBoundary\b/.test(source);
+}
+
+function wrapReturn(expr: ts.Expression, sourceFile: ts.SourceFile): string {
+  if (ts.isParenthesizedExpression(expr)) {
+    const inner = expr.expression.getText(sourceFile);
+    return `return (\n    <ErrorBoundary>\n      ${inner}\n    </ErrorBoundary>\n  );`;
+  }
+  const text = expr.getText(sourceFile);
+  return `return <ErrorBoundary>${text}</ErrorBoundary>;`;
+}
+
+function withBoundaryImport(
+  source: string,
+  next: string,
+  importLine: string,
+): string {
+  if (hasErrorBoundaryImport(source)) return next;
+  return importLine + next;
+}
+
 /**
  * Wrap App export with a minimal ErrorBoundary scaffold.
+ * Wraps the inner of `return ( … )` and always adds a real named import.
  */
 export function transformMissingErrorBoundary(
   files: FileMap,
@@ -41,7 +64,10 @@ export function transformMissingErrorBoundary(
   if (source === undefined) return null;
 
   const sourceFile = createTsSourceFile(candidate.filePath, source);
-  if (/ErrorBoundary/i.test(source)) return null;
+  if (/ErrorBoundary/i.test(source) && hasErrorBoundaryImport(source)) {
+    return null;
+  }
+  if (/export class ErrorBoundary/.test(source)) return null;
 
   let appFn: ts.FunctionLikeDeclaration | undefined;
   const visit = (node: ts.Node) => {
@@ -70,20 +96,18 @@ export function transformMissingErrorBoundary(
     .join("/");
   const preferred = `${dir}/ErrorBoundary.tsx`;
   const boundaryPath = uniqueUnusedPath(files, preferred);
+  const importSpec = relativeImportPath(candidate.filePath, boundaryPath);
+  const importLine = `import { ErrorBoundary } from "${importSpec}";\n`;
 
   const body = appFn.body;
   if (!ts.isBlock(body)) {
-    // Arrow expression body — wrap entire expression
     const expr = body.getText(sourceFile);
     const bodyStart = body.getStart(sourceFile);
     const wrapped =
       source.slice(0, bodyStart) +
       `(<ErrorBoundary>${expr}</ErrorBoundary>)` +
       source.slice(body.getEnd());
-    let next = wrapped;
-    const importSpec = relativeImportPath(candidate.filePath, boundaryPath);
-    const importLine = `import { ErrorBoundary } from "${importSpec}";\n`;
-    if (!next.includes("ErrorBoundary")) next = importLine + next;
+    const next = withBoundaryImport(source, wrapped, importLine);
     const patches = [
       unifiedDiff(boundaryPath, "", BOUNDARY_COMPONENT),
       unifiedDiff(candidate.filePath, source, next),
@@ -106,7 +130,6 @@ export function transformMissingErrorBoundary(
     };
   }
 
-  // Block body — wrap return JSX
   let returnStmt: ts.ReturnStatement | undefined;
   for (const stmt of body.statements) {
     if (ts.isReturnStatement(stmt) && stmt.expression) {
@@ -116,16 +139,12 @@ export function transformMissingErrorBoundary(
   }
   if (!returnStmt?.expression) return null;
 
-  const expr = returnStmt.expression.getText(sourceFile);
-  const replacement = `return <ErrorBoundary>${expr}</ErrorBoundary>;`;
-  let next =
+  const replacement = wrapReturn(returnStmt.expression, sourceFile);
+  const wrapped =
     source.slice(0, returnStmt.getStart(sourceFile)) +
     replacement +
     source.slice(returnStmt.getEnd());
-
-  const importSpec = relativeImportPath(candidate.filePath, boundaryPath);
-  const importLine = `import { ErrorBoundary } from "${importSpec}";\n`;
-  if (!next.includes("ErrorBoundary")) next = importLine + next;
+  const next = withBoundaryImport(source, wrapped, importLine);
 
   const patches = [
     unifiedDiff(boundaryPath, "", BOUNDARY_COMPONENT),

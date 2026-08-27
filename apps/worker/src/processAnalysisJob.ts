@@ -4,6 +4,7 @@ import {
   buildPublishCopy,
   computeGateEffect,
   computeVerdict,
+  describeRestructureAccept,
   formatSummonReply,
   getChangeSet,
   pendingCheckCopy,
@@ -43,7 +44,11 @@ export interface GithubPublisher {
     baseSha: string;
     filePath?: string;
     newContent?: string;
-    files?: Array<{ path: string; content: string }>;
+    files?: Array<{
+      path: string;
+      content?: string;
+      kind?: "create" | "modify" | "delete";
+    }>;
     message: string;
   }): Promise<{ commitSha: string; applied: true }>;
 }
@@ -267,6 +272,11 @@ export async function processAnalysisJob(
     })),
   });
 
+  const restructureAccept = describeRestructureAccept({
+    improvementPlan,
+    corrections,
+  });
+
   const copy = buildPublishCopy({
     state: verdict.state,
     instances,
@@ -276,6 +286,7 @@ export async function processAnalysisJob(
     improvementPlan,
     gateEffect,
     receipt,
+    restructureAccept,
   });
 
   const latest = await store.getPublication(

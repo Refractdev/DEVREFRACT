@@ -16,6 +16,7 @@ import {
 } from "./session";
 import { isSupabaseConfigured, getSupabase } from "./supabase";
 import { sessionFromUser, signOutSupabase } from "./supabaseAuth";
+import { hydrateSessionFromWorkspace } from "./hydrateSession";
 
 type SessionContextValue = {
   session: Session | null;
@@ -35,6 +36,9 @@ function productOverlay(session: Session | null) {
     selectedRepos: session.selectedRepos,
     connectedRepositoryIds: session.connectedRepositoryIds,
     connectNote: session.connectNote,
+    githubInstallationId: session.githubInstallationId,
+    githubAccountLogin: session.githubAccountLogin,
+    workspaceRole: session.workspaceRole,
     user: session.user,
   };
 }
@@ -78,6 +82,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         selectedRepos: prev?.selectedRepos,
         connectedRepositoryIds: prev?.connectedRepositoryIds,
         connectNote: prev?.connectNote,
+        githubInstallationId: prev?.githubInstallationId,
+        githubAccountLogin: prev?.githubAccountLogin,
+        workspaceRole: prev?.workspaceRole,
       });
       // Preserve locally edited profile fields (theme, links, avatar, names)
       if (prev?.user) {
@@ -88,9 +95,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           login: next.user.login,
         };
       }
-      writeSession(next);
-      setSessionState(next);
-      setAuthReady(true);
+      void hydrateSessionFromWorkspace(next).then((hydrated) => {
+        if (cancelled) return;
+        writeSession(hydrated);
+        setSessionState(hydrated);
+        setAuthReady(true);
+      });
     });
 
     const {

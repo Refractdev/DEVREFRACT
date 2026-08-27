@@ -14,8 +14,9 @@ import {
   MemoryDataProvider,
   type MemoryContext,
 } from "../lib/MemoryDataContext";
-import { memoryApi } from "../lib/memoryApi";
-import type { Session } from "../lib/session";
+import { memoryApi, type WorkspaceSnapshot } from "../lib/memoryApi";
+import { applyWorkspaceBootstrap, isOnboardingComplete, type Session } from "../lib/session";
+import { useSession } from "../lib/SessionContext";
 
 export type { MemoryContext };
 
@@ -30,12 +31,13 @@ export function MemoryOutlet({
   session: Session;
   online: boolean;
 }) {
-  const connected =
-    session.githubAppInstalled && session.selectedRepos.length > 0;
+  const { setSession } = useSession();
+  const connected = isOnboardingComplete(session);
 
   const [overview, setOverview] = useState<MemoryOverview | null>(null);
   const [repositories, setRepositories] = useState<MemoryRepository[]>([]);
   const [account, setAccount] = useState<MemoryAccount | null>(null);
+  const [workspace, setWorkspace] = useState<WorkspaceSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -47,7 +49,11 @@ export function MemoryOutlet({
         if (!connected) {
           setOverview(null);
           setRepositories([]);
-          const acc = await memoryApi.account().catch(() => null);
+          const [acc, ws] = await Promise.all([
+            memoryApi.account().catch(() => null),
+            memoryApi.getWorkspace(session.githubInstallationId).catch(() => null),
+          ]);
+          setWorkspace(ws);
           setAccount(
             acc ?? {
               displayName: session.user.displayName,
@@ -57,21 +63,40 @@ export function MemoryOutlet({
           );
           return;
         }
-        const [ov, repos, acc] = await Promise.all([
-          memoryApi.overview(),
-          memoryApi.repositories(),
-          memoryApi.account(),
+        const installId = session.githubInstallationId;
+        const [ov, repos, acc, ws] = await Promise.all([
+          memoryApi.overview(installId),
+          memoryApi.repositories(installId),
+          memoryApi.account(installId),
+          memoryApi.getWorkspace(installId).catch(() => null),
         ]);
         setOverview(ov);
         setRepositories(repos.repositories);
         setAccount(acc);
+        setWorkspace(ws);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load data");
       } finally {
         if (!opts?.silent) setLoading(false);
       }
     },
-    [connected, session.user.displayName],
+    [connected, session.user.displayName, session.githubInstallationId],
+  );
+
+  const switchWorkspace = useCallback(
+    async (githubInstallationId: number) => {
+      const ws = await memoryApi.getWorkspace(githubInstallationId);
+      if (!ws.githubInstallationId || !ws.role) return;
+      setSession(
+        applyWorkspaceBootstrap(session, {
+          githubInstallationId: ws.githubInstallationId,
+          accountLogin: ws.accountLogin ?? undefined,
+          role: ws.role,
+          repositories: ws.repositories,
+        }),
+      );
+    },
+    [session, setSession],
   );
 
   const replaceRepository = useCallback((repository: MemoryRepository) => {
@@ -86,7 +111,7 @@ export function MemoryOutlet({
 
   if (!online) {
     return (
-      <div className="gate">
+      <div className="auth-pane">
         <OfflineState />
       </div>
     );
@@ -94,7 +119,7 @@ export function MemoryOutlet({
 
   if (loading) {
     return (
-      <div className="gate">
+      <div className="auth-pane">
         <LoadingState label="Loading…" />
       </div>
     );
@@ -102,7 +127,7 @@ export function MemoryOutlet({
 
   if (error && connected) {
     return (
-      <div className="gate">
+      <div className="auth-pane">
         <ErrorState
           title="Couldn't load your data"
           message={error}
@@ -132,6 +157,7 @@ export function MemoryOutlet({
       note: "",
     },
     session,
+    workspace,
     reload: () => void load(),
     refresh: () => void load({ silent: true }),
     replaceRepository,
@@ -144,6 +170,8 @@ export function MemoryOutlet({
         online={online}
         repositories={repositories}
         account={ctx.account}
+        workspace={workspace}
+        onSwitchWorkspace={(id) => void switchWorkspace(id)}
       />
     </MemoryDataProvider>
   );

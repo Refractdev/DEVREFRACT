@@ -25,6 +25,14 @@ const MUTATING = new Set([
   "enqueueJob",
   "enqueueAnalysisJob",
   "claimJob",
+  "reclaimExpiredLeases",
+  "claimInstallation",
+  "upsertUserProfile",
+  "inviteMember",
+  "acceptInvite",
+  "revokeInvite",
+  "setMemberRole",
+  "removeMember",
   "completeJob",
   "failOrRetryJob",
   "createAnalysisRun",
@@ -102,6 +110,7 @@ function saveSnapshot(filePath: string, snapshot: MemoryStoreSnapshot) {
 export function createFileAnalysisStore(
   filePath = defaultStorePath(),
 ): AnalysisStore {
+  mkdirSync(dirname(filePath), { recursive: true });
   const lockPath = `${filePath}.lock`;
   const inner: MemoryAnalysisStore = createMemoryAnalysisStore(
     loadSnapshot(filePath),
