@@ -1,0 +1,238 @@
+# Refract — Vision & Market (working memory)
+
+> **Status:** Working memory from a founder reasoning session · **NOT product law**
+> **Date:** 2026-09-10 · **Branch:** `claude/refract-usability-analysis-p1yg66`
+> **Authority:** None. This file decides nothing and overrides nothing.
+> It exists so this thinking is not re-derived from scratch next session.
+> If it ever conflicts with [`../product/PRODUCT_BLUEPRINT.md`](../product/PRODUCT_BLUEPRINT.md),
+> the Blueprint wins — but §5 lists places where the Blueprint may itself need revisiting.
+> **Language:** English to match the other 93 docs. The founder's own words are quoted verbatim (PT).
+
+---
+
+## 1 — What Refract is (founder, this session)
+
+> "o refract não é um PR review. a minha missão é diminuir a dívida técnica,
+> transformar o código gerado por IA em código limpo e fácil de manter.
+> **refract refatora. analisa. monitora** — o código mantendo sempre 100% seguro."
+
+Four verbs. Not an event, not a gate, not a reviewer:
+
+| Verb | Meaning |
+|------|---------|
+| **Analisa** | understands the repository structurally |
+| **Refatora** | actually changes the code |
+| **Monitora** | stays on the repo over time; debt does not creep back |
+| **Seguro** | every change validated, reversible, never speculative |
+
+**Shape of the product:** a permanent maintenance layer on a repository.
+Closest honest metaphor: not a *judge*, not an *inbox* — a *maintainer that never leaves*.
+
+**Category:** technical-debt reduction for AI-generated TypeScript/React.
+**Not** the AI-code-review category (CodeRabbit / Greptile / Qodo). That was a misread earlier
+in the session and is recorded here so it is not repeated.
+
+---
+
+## 2 — Built vs. exposed (the actual gap)
+
+The engine implements all four verbs. The UI exposes roughly half of one.
+
+| Verb | Engine (`packages/engine/src/`) | Exposed to a user? |
+|------|--------------------------------|--------------------|
+| Analisa | `parsing` → `structural` → `graph` → `understanding` → `detection` | **Only via a pull request** |
+| Refatora | `transforms` · `changeset` · `restructure` · `planning` | **Preview only — never delivered** |
+| Monitora | `history` / events / confidence | Monitors **PR verdicts**, not **code health** |
+| Seguro | `validation` · `trust` · rollback | ✅ genuinely shipped |
+
+### Evidence
+
+| # | Fact | Where |
+|---|------|-------|
+| 1 | The **only** trigger creating analysis work is the GitHub webhook | `apps/api/src/ingestPullRequest.ts`, wired at `apps/api/src/server.ts:94` |
+| 2 | Connecting a repository **enqueues nothing** | `POST /v1/repositories/connect` — `apps/api/src/memory/productRoutes.ts:141` |
+| 3 | The engine does **not** need a PR: *"Analyze an in-memory repository HEAD. Pure intelligence — no GitHub, DB, network, or LLM."* | `packages/engine/src/analyzeHead.ts` — only non-test caller is `apps/worker/src/processAnalysisJob.ts` |
+| 4 | Improvement Plans are hostage to PRs — empty state reads *"Ordered steps appear after the next PR analysis"* | `apps/web/src/pages/RepositoryPage.tsx:364` |
+| 5 | `prepare` produces a ChangeSet preview and stops — no route turns it into a branch/commit/PR | `apps/api/src/memory/productRoutes.ts:273` |
+| 6 | **18 GET routes. 4 write handlers.** The writes are: claim installation, change posture, workspace invites, `prepare`. | `apps/api/src/**` |
+| 7 | **No API route changes the user's code.** Only Accept-on-GitHub mutates anything. | derived from 6 |
+| 8 | Nothing is visible before the GitHub App is installed | `RequireOnboarded` — `apps/web/src/App.tsx:173–181` |
+| 9 | The "try before install" path is a 6-line stub | `apps/web/src/pages/install/InstallDemoPage.tsx` |
+
+> **One-line diagnosis:** the expensive part (the deterministic engine) is built and correct.
+> The cheap part (~3,000 lines of React + a few routes) points it at the wrong surface.
+> This is a wiring and exposure problem, not a rewrite.
+
+---
+
+## 3 — The market (researched 2026-09-10, real sources in §8)
+
+### The category Refract is actually in
+
+| Fact | Figure |
+|------|--------|
+| Technical debt as share of global IT spend | **21–40%** |
+| Projected global IT spend 2026 | $6.15 trillion |
+| Implied annual cost of technical debt | **$1.3–2.5 trillion** (Deloitte 2026 Global Technology Leadership Study) |
+| Share of IT budget allocated to debt remediation | ~15% |
+| Dev capacity dedicated to debt reduction (ongoing, not projects) | 15–25% |
+| **Architectural debt as share of all technical debt by 2027** | **80%** |
+
+Gartner runs a **Magic Quadrant for Technical Debt Management Tools** as of 2026
+(Leaders: Sonar, Software Improvement Group). Consequence: **the budget line already exists.**
+No category education needed.
+
+**Why the 80% figure matters most:** architectural debt — debt cutting across layers and systems —
+is precisely Refract's active catalog: `layer_violation`, `business_logic_in_ui`, `prop_drilling`,
+`duplicate_logic` ([`../product/SIGNATURE_CATALOG_V1.md`](../product/SIGNATURE_CATALOG_V1.md)).
+Refract is aimed at the growing part of the problem, not the commodity part.
+
+### The AI-generated-debt wedge
+
+| Fact | Figure |
+|------|--------|
+| Technical debt increase after AI tool adoption (study of 8.1M PRs) | **+30% to 41%** |
+| Sprint capacity spent on AI-code bugs by day 90 of vibe-coded projects | 20–30% |
+| Startups that built production apps with AI tools by end of 2025 | ~10,000 |
+| Of those, needing partial rebuild or rescue engineering by mid-2026 | **>8,000** |
+| Current price of human "vibe coding cleanup specialists" | **$150–400/hour** |
+
+The rescue market is being served by **consultants billing hourly**. There is no product there.
+
+### Where the code lives (settles an open question)
+
+GitHub is the right substrate, not a liability:
+Lovable syncs to GitHub by default; **v0** added full Git, GitHub sync, branches and PRs in its
+February 2026 relaunch; Bolt likewise. AI-generated codebases already land on GitHub.
+
+> **The dependency to fix is not GitHub-as-substrate. It is GitHub-as-interface.**
+> GitHub should be the pipe (where code lives, where changes land), never the screen
+> (where the user has to go to get value).
+
+---
+
+## 4 — Moderne / OpenRewrite: the proof and the gap
+
+The closest structural analogue in the market.
+
+| Moderne | Detail |
+|---------|--------|
+| Approach | Lossless Semantic Tree + **deterministic recipes**; *"every change is auditable and safe"* |
+| Funding | $30M Series B (Feb 2025), ~$50M total |
+| Traction | +250% customers in 2024; Walmart, Allstate, Choice Hotels |
+| Distribution | Engine embedded in **AWS Amazon Q**, **GitHub Copilot**, Broadcom App Advisor |
+| Limitation | *"For mostly mechanical, **JVM-centered** work, the OpenRewrite/Moderne axis is the reference."* |
+
+**Two conclusions:**
+
+1. **Refract's deterministic bet is validated.** No LLM authoring fixes, auditable transforms,
+   validate-and-rollback — a $50M-funded company proved that shape sells to Fortune 500.
+   [`../product/INTELLIGENCE_PHILOSOPHY.md`](../product/INTELLIGENCE_PHILOSOPHY.md) is not a
+   limitation to apologise for; it is the moat.
+2. **TypeScript/React is unowned in this category.** And it is exactly where AI generates code,
+   and exactly what [`../product/LAUNCH_SCOPE.md`](../product/LAUNCH_SCOPE.md) LS1 already scopes.
+
+### Candidate positioning line
+
+> **Moderne is OpenRewrite for enterprise Java. Refract is that shape of product for
+> AI-written TypeScript/React.**
+
+Compare to what ships today in [`../site/landing.md`](../site/landing.md):
+*"watches your pull requests, flags risky changes, and offers a fix you Accept on GitHub."*
+Three passive verbs. The copy already reflects what the architecture became.
+
+---
+
+## 5 — Contradictions found inside existing product law
+
+Not corrections — flags. Each needs a Product decision, not an edit by an agent.
+
+**5.1 — The law already permits more than the code does.**
+Blueprint **NN#17**: *"Whole-repo understanding and Improvement Plans **may surface on Web**;
+production mutation stays Accept-gated."* And LS2: *"Web may present Plans / Confidence /
+Understanding."* A web-first, repo-first experience is **already legal**. What is forbidden is a
+**findings inbox**. Those two got collapsed during implementation.
+
+Useful distinction for the future:
+> **Inbox** = the human decides item by item. **Worklist** = the human says yes once.
+
+**5.2 — "Confidence" vs. the mission.**
+NN#5: *"We optimize for confidence, not issue count."* Mission: *reduce technical debt.*
+Debt reduction **is** a count — it cannot be proven otherwise. The real distinction is not
+counting vs. not counting:
+- 200 findings listed = work handed to the user → invoice ❌
+- "31 debt instances removed for you this month" = work done → receipt ✅
+
+Also note `LAUNCH_SCOPE.md` lists *"Sonar-style score platforms"* as out of scope, while the shipped
+Overview leads with a Confidence line — an unfalsifiable score. **Candidate change: measure debt,
+not confidence.** Debt is countable, provable, and is the mission written on a Y axis.
+
+**5.3 — Pricing is not too high; the product delivers nothing.**
+[`../product/REFRACT_PRICING_STRATEGY.md`](../product/REFRACT_PRICING_STRATEGY.md) B2C:
+$12 / $24 / $49. Against human cleanup at $150–400/hour, $49/month is *underpriced* — **if** the
+product delivers refactors. Do not lower prices; ship the verb.
+
+Also: the pricing doc's "Available Today" section lists *"Improvement Plans + Restructure Plans"*
+and *"Accept → bot commit → validate → rollback"* as shipped, while §2 facts 4–7 show plans require
+a PR and the web cannot deliver anything. **This is the one claim most likely to burn a paying
+customer at launch.**
+
+**5.4 — The name.**
+Blueprint §1 states the product is **Refract**. The codebase, GitHub App and site say
+**DevRefract**. "Dev" narrows the audience at the door, against the stated goal of reaching people
+who are not hardcore developers.
+
+**5.5 — The documentation itself.**
+`docs/` holds **94 markdown files, 932 KB, 16,783 lines**, with several layers of
+"this supersedes that". Product law that requires an index is hard to hold in one head. Part of the
+felt drift is that the law is no longer legible.
+
+---
+
+## 6 — What is NOT decided
+
+Open. Do not let a future session assume answers.
+
+1. **Approve-then-refactor, or refactor-then-review?**
+   `monitora` leans toward an agent that acts and shows you the result.
+   **NN#16** ("never auto-apply a correction without explicit Accept") requires asking first.
+   These produce very different products. *Founder asked, not yet answered.*
+2. **What triggers a refactor?** Repo connect · schedule · a button · every push.
+3. **What is the home screen's one verb?** Today the web app has none.
+4. **What does the trend line measure?** (See 5.2 — debt vs. confidence.)
+5. **GitHub OAuth instead of Supabase email+password?** Removes a whole ceremony
+   ([`../CURRENT_PRODUCT.md`](../CURRENT_PRODUCT.md) explicitly rejects OAuth today); costs
+   scope-consent fear at signup.
+6. **Does the PR gate survive as a mode?** It may be right for teams and pointless for solo users
+   who merge their own PRs.
+7. **Solo, team, or both?** The build answers "team". The pricing answers "solo".
+
+---
+
+## 7 — The test to keep using
+
+> Someone built an app with Lovable. It is on GitHub. They have never opened a pull request.
+> **How many actions, and how long, until Refract makes something about their code
+> concretely and provably better?**
+
+Today: unbounded — it depends on a PR event the user may never produce.
+That number is the product metric this whole session was about.
+
+---
+
+## 8 — Sources (retrieved 2026-09-10)
+
+- Gartner Peer Insights — [Technical Debt Management Tools 2026](https://www.gartner.com/reviews/market/technical-debt-management-tools)
+- Zylos Research — [Technical Debt Management: Strategy, Measurement, AI-Powered Solutions 2026](https://zylos.ai/research/2026-02-07-technical-debt/)
+- Software Improvement Group — [Cost of Technical Debt](https://www.softwareimprovementgroup.com/blog/cost-of-technical-debt/)
+- Moderne — [Eliminate technical debt with automated code refactoring at scale](https://moderne.ai/blog/improve-developer-productivity-by-eliminating-technical-debt-at-scale)
+- OpenRewrite — [Large Scale Automated Refactoring docs](https://docs.openrewrite.org/)
+- DEV — [Automated Enterprise Code Refactoring Platforms: The 2026 Landscape](https://dev.to/axel_6225c422a7f5ddb4eb30/automated-enterprise-code-refactoring-platforms-the-2026-landscape-mp)
+- Creatr — [Vibe Coding Technical Debt: 8,000 Startups Are Now Paying to Rebuild](https://getcreatr.com/vibe-coding-technical-debt)
+- Third Rock Techkno — [Vibe Coding Cleanup Specialist: Complete Guide 2026](https://www.thirdrocktechkno.com/blog/vibe-coding-cleanup-specialist-everything-you-need-to-know/)
+- Keyhole Software — [Vibe Coding Trends 2026](https://keyholesoftware.com/vibe-coding-trends-2026/)
+- WZ-IT — [Lovable vs Bolt vs v0: Honest Comparison 2026](https://wz-it.com/en/blog/lovable-vs-bolt-vs-v0-comparison-2026/)
+
+---
+
+*End of working memory. Nothing here is decided. §6 is the agenda.*
