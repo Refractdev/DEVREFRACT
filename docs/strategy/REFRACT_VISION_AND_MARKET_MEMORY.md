@@ -7,6 +7,10 @@
 > If it ever conflicts with [`../product/PRODUCT_BLUEPRINT.md`](../product/PRODUCT_BLUEPRINT.md),
 > the Blueprint wins — but §5 lists places where the Blueprint may itself need revisiting.
 > **Language:** English to match the other 93 docs. The founder's own words are quoted verbatim (PT).
+>
+> **Companion:** [`PRODUCT_AUDIT_2026-09.md`](./PRODUCT_AUDIT_2026-09.md) — the full screen-by-screen
+> audit of `apps/web`. Its headline findings are folded into §2 and its proposal into §6;
+> read the audit itself for the per-screen detail and file references.
 
 ---
 
@@ -59,13 +63,53 @@ The engine implements all four verbs. The UI exposes roughly half of one.
 | 8 | Nothing is visible before the GitHub App is installed | `RequireOnboarded` — `apps/web/src/App.tsx:173–181` |
 | 9 | The "try before install" path is a 6-line stub | `apps/web/src/pages/install/InstallDemoPage.tsx` |
 
+### From the full audit (2026-09-10)
+
+The audit measured the two surfaces against each other:
+
+| Surface | Buttons that change the user's code |
+|---------|-------------------------------------|
+| **GitHub Check run** | **3** — `Accept Correction`, `Accept Restructure`, `Dismiss` (`packages/engine/src/verdict/publishCopy.ts:305–338`) |
+| **The entire React web app** | **0** |
+
+API-calling action handlers per page: `WorkspacePage` **10** (all team-admin) ·
+`RepositoryPage` 6 (all `prepare`, which stops at a preview) · `ProtectionSettings` 1 ·
+**Overview 0 · Repositories 0 · Pull requests 0 · Insights 0**.
+
+> The most interactive screen in a refactoring product is its invite-a-colleague panel.
+
+Ten systemic holes are catalogued in the audit (§3 there). The ones that decide the product:
+
+| ID | Hole |
+|----|------|
+| **H1** | Analysis exists only as a reaction to a webhook — no PR, no product, ever |
+| **H2** | No route turns a prepared ChangeSet into a branch/commit/PR — the refactoring verb cannot complete |
+| **H3** | The UI says "Accept on GitHub" ~12 times and contains **exactly one** GitHub deep link, pointing at `/settings/branches`. It never links to a PR or a Check |
+| **H4** | Cold start `CONFIDENCE_COLD_START_N = 5` (`packages/shared/src/index.ts:86`) hides both trend surfaces until 5 analyzed merges |
+| **H6** | `Protected` is a hand-set flag the app never verifies — *"Web does not change GitHub branch protection… then mark it here"* (`ProtectionSettingsPage.tsx`). State presented as fact and never checked |
+| **H7** | Nothing anywhere counts debt, which is the stated mission |
+
+The single worst line, `apps/web/src/pages/RepositoryPage.tsx:159` — the one real verb succeeds and
+then says it did nothing:
+
+```ts
+setPrepareNote("ChangeSet prepared for GitHub Accept. Web does not apply code.");
+```
+
+Also recorded: two pages misrepresent themselves. `/pull-requests` shows merge history, not pull
+requests, and every row navigates to `/repositories/:id` instead of the PR. `/insights` is the
+metrics dashboard `PRODUCT_BLUEPRINT.md` §1 says Refract is not.
+
 > **One-line diagnosis:** the expensive part (the deterministic engine) is built and correct.
 > The cheap part (~3,000 lines of React + a few routes) points it at the wrong surface.
 > This is a wiring and exposure problem, not a rewrite.
 
+> **Founder's words, confirmed by measurement:** *"parece que o GitHub App é o app principal
+> onde tem tudo."* It is. The Check has more product capability than the web app.
+
 ---
 
-## 3 — The market (researched 2026-09-10, real sources in §8)
+## 3 — The market (researched 2026-09-10, real sources in §9)
 
 ### The category Refract is actually in
 
@@ -189,7 +233,53 @@ felt drift is that the law is no longer legible.
 
 ---
 
-## 6 — What is NOT decided
+## 6 — The shape proposed by the audit
+
+Proposal, not decision. Full version in [`PRODUCT_AUDIT_2026-09.md`](./PRODUCT_AUDIT_2026-09.md) §6.
+
+**Principle:** Refract does the work; GitHub is the pipe, never the screen. The user's own merge
+button is the Accept — which keeps **NN#16** (explicit Accept), **NN#4** (never rebuild GitHub) and
+**NN#17** (Plans may surface on Web) all intact while giving the web app a verb.
+
+**The path** — today it is 7 steps to an empty room, then waiting on a PR event:
+
+```
+1. Connect GitHub
+2. Pick a repo
+3. → scan starts immediately; result in under a minute
+4. → "Refactor safely"  → Refract opens ONE pull request
+5. → the user presses the green merge button they already know
+```
+
+Value lands at step 3, before any decision. For a public repository this can run *before signup*
+(paste a URL → scan → "want this fixed? connect") — which finally gives `/install/demo` a purpose.
+
+**The home screen:** one repo, one number, one button. A short grouped list in plain language —
+never per-instance, never `signatureId`. The trend measures **debt**, not confidence.
+
+**Navigation:** six destinations → two (Repositories · Settings). `/pull-requests` and `/insights`
+are deleted; history and the trend fold into the repository page; People folds into Settings.
+
+**The line that must not be crossed** (protects NN#2):
+
+> **Inbox** = the human decides item by item → forbidden.
+> **Worklist** = the human says yes once, to a batch → this is the delegation NN#7 asks for.
+
+**Three things to add** — everything else on the list is a deletion:
+
+1. A scan trigger that is not a pull request (`analyzeHead` is already repo-capable) — **H1/H9**
+2. A route: prepared ChangeSet → branch → commit → pull request — **H2**
+3. Deep links to the PRs and Checks the app already points at — **H3**, the cheapest fix in the product
+
+**Recommendation on the open gardener/assistant question** (see §7.1):
+
+> **Assistant that batches, with an opt-in path to gardener.** One approval per batch, not per
+> finding. Later, "fix the safe ones weekly" becomes a setting the user turns on — keeping NN#16
+> intact while letting `monitora` become genuinely continuous *by the user's choice*.
+
+---
+
+## 7 — What is NOT decided
 
 Open. Do not let a future session assume answers.
 
@@ -197,6 +287,7 @@ Open. Do not let a future session assume answers.
    `monitora` leans toward an agent that acts and shows you the result.
    **NN#16** ("never auto-apply a correction without explicit Accept") requires asking first.
    These produce very different products. *Founder asked, not yet answered.*
+   §6 carries a standing recommendation (assistant that batches); it is not a decision.
 2. **What triggers a refactor?** Repo connect · schedule · a button · every push.
 3. **What is the home screen's one verb?** Today the web app has none.
 4. **What does the trend line measure?** (See 5.2 — debt vs. confidence.)
@@ -209,7 +300,7 @@ Open. Do not let a future session assume answers.
 
 ---
 
-## 7 — The test to keep using
+## 8 — The test to keep using
 
 > Someone built an app with Lovable. It is on GitHub. They have never opened a pull request.
 > **How many actions, and how long, until Refract makes something about their code
@@ -220,7 +311,7 @@ That number is the product metric this whole session was about.
 
 ---
 
-## 8 — Sources (retrieved 2026-09-10)
+## 9 — Sources (retrieved 2026-09-10)
 
 - Gartner Peer Insights — [Technical Debt Management Tools 2026](https://www.gartner.com/reviews/market/technical-debt-management-tools)
 - Zylos Research — [Technical Debt Management: Strategy, Measurement, AI-Powered Solutions 2026](https://zylos.ai/research/2026-02-07-technical-debt/)
@@ -235,4 +326,4 @@ That number is the product metric this whole session was about.
 
 ---
 
-*End of working memory. Nothing here is decided. §6 is the agenda.*
+*End of working memory. Nothing here is decided. §7 is the agenda.*
