@@ -109,7 +109,7 @@ metrics dashboard `PRODUCT_BLUEPRINT.md` §1 says Refract is not.
 
 ---
 
-## 3 — The market (researched 2026-09-10, real sources in §9)
+## 3 — The market (researched 2026-09-10, real sources in §10)
 
 ### The category Refract is actually in
 
@@ -271,7 +271,7 @@ are deleted; history and the trend fold into the repository page; People folds i
 2. A route: prepared ChangeSet → branch → commit → pull request — **H2**
 3. Deep links to the PRs and Checks the app already points at — **H3**, the cheapest fix in the product
 
-**Recommendation on the open gardener/assistant question** (see §7.1):
+**Recommendation on the open gardener/assistant question** (see §8.1):
 
 > **Assistant that batches, with an opt-in path to gardener.** One approval per batch, not per
 > finding. Later, "fix the safe ones weekly" becomes a setting the user turns on — keeping NN#16
@@ -279,15 +279,108 @@ are deleted; history and the trend fold into the repository page; People folds i
 
 ---
 
-## 7 — What is NOT decided
+## 7 — Product direction & design revamp (this session's working consensus)
+
+Reached by reasoning with the founder, 2026-09-10. Not product law, but this is the
+direction we are building toward. A visual revamp was drafted as a design canvas
+(3 dark artboards — Overview, Repository console, Activity) matching the real
+`apps/web/src/styles.css` tokens; link lives with the founder.
+
+### 7.1 The product in one idea
+
+> **Refract is a *resident*, not a tool.** You connect your GitHub once; from then on it
+> lives on your repo, always holding a live picture of your code's health, and it keeps
+> the code clean. The app is the window onto that resident; GitHub is plumbing underneath.
+
+The Steve-Jobs framing the founder asked for: stop selling the machine (signatures,
+verdicts, posture, analyses) and sell the outcome — **"your code, always clean, without
+you doing anything."** That is the "1,000 songs in your pocket," not the "5GB."
+
+### 7.2 The laws that came out of the session (founder's words, kept)
+
+- **"If my code can't get clean in 5 minutes, the app already failed."** — this is the
+  product spec, with a stopwatch. Everything that doesn't serve those 5 minutes is cut.
+- **"Design is how it works."** — the revamp is not decoration; it is making the app *do*.
+- **Refract is the sun; GitHub is a pipe, never the screen.** The way to kill "it feels
+  like a plugin" is to make all value happen *inside* Refract, GitHub invisible. A plugin
+  reacts to another app's events; a resident has its own life.
+- **Rich, not barren.** The earlier "one screen, one button" was wrong. Linear is rich —
+  sidebar, density, depth — and still clean, because every element is a *lever*. The sin
+  today is not richness; it is that everything is a **read-only label**. Keep the density,
+  make every pixel act.
+- **Lever, not label.** The revamp test for any element: *is this a lever or a label?*
+  If it only informs and can't be acted on, it becomes a lever or it is cut.
+- **Dev-real language, not baby-talk.** Grammarly/CleanMyMac were rejected as references —
+  too consumer. It is a dev tool for reducing technical debt: extraordinarily functional.
+  The fix for jargon is **internal-name → real dev concept**, never internal-name →
+  baby-talk: `fetch_in_component` → "Data fetching inside components" (a dev reads that and
+  knows exactly what it is); `Act`/`Advise`/`posture`/`verdict`/instance-UUIDs → gone.
+
+### 7.3 Design system (confirmed, kept from `apps/web/src/styles.css`)
+
+Dark-first near-black `#050505`, surfaces `#141414`/`#1a1a1a`, hairline borders
+`rgba(255,255,255,0.06)`, text `#f5f5f5`/`#999`/`#666`, **cool-white** primary CTA
+(`#f5f5f5` on `#050505`), muted state colours (`#6fbf86` success, `#d2a56a` warning,
+`#e07a7a` danger — never neon), Inter + JetBrains Mono, 13px UI / 21px titles, 6px radii,
+dense Cursor rhythm. **Inspiration is narrowed to exactly three: Linear, Vercel, Cursor.**
+The bones of the current UI are RIGHT; the revamp keeps them.
+
+### 7.4 The interaction model (the operational layer that replaces read-only)
+
+The console feels like **Cursor**: it proposes fixes, you open an **inline diff**, and you
+`Apply` / `Skip` per fix or `Clean all safe` in one keystroke, **Linear**-style keyboard +
+multi-select. Every surface carries at least one of these verbs, or it is not a page:
+
+> **apply · preview diff · skip · ignore rule · undo · re-scan · auto-clean on/off**
+
+`⌘K` stops being a nav menu and becomes an **action bar** (Clean all safe · Turn on
+auto-clean · Re-scan · Undo last · Ignore this pattern). A ⌘K that only navigates is a
+museum map; one that executes is a console.
+
+### 7.5 Screens (the revamp, mapped onto today's shell)
+
+Sidebar goes six destinations → **four, each with a verb**: Overview · Repositories ·
+Activity · Settings. (`Pull requests` dies — it was the PR-review tell; `Insights` dies or
+folds to a single debt line; `People` folds into Settings.)
+
+- **Overview** — every repo's live health at a glance (Vercel), the ones needing a cleanup
+  surfaced with a `Clean now` button, the rest marked healthy / auto-kept. Rows are levers.
+- **Repository (the console)** — the heart. Health in plain language, the debt list with an
+  inline diff, `Apply` per fix + `Clean N safe fixes ⌘↵`, a debt-over-time line, and a
+  "needs your call" row for bigger moves. GitHub invisible.
+- **Activity** — the receipt: what Refract cleaned, **with the face of who pushed the code**
+  (the team dimension), one-click `Undo`, and the org-wide auto-clean toggle.
+
+### 7.6 Individual vs. team
+
+Not a different app. Individual = one person watching their houses. Team = a shared
+building where everyone sees the same health board and Refract is the caretaker they share
+(Vercel Teams). Team-only: a face on each cleanup (visibility, not task-assignment), a
+plain "healthier or worse this month?" line, and an admin who turns on auto-clean for all.
+
+### 7.7 Metric and money follow the verb (from §5.2 / the pricing audit)
+
+Measure **debt removed**, never confidence or PR-analysis counts. The pricing revamp that
+falls out of "resident, not reviewer": analysis is free and unlimited (deterministic engine
+= cheap — the founder's own margin note), **you pay when Refract fixes**; repos + delivered
+refactors as the axes, seats killed in B2B (nothing is per-user), the paywall moved off the
+GitHub Check and onto delivery. This is recorded here, not yet locked.
+
+### 7.8 The name
+
+**Refract**, not **DevRefract** — "Dev" in the name excludes the exact non-hardcore builder
+the product is for. (Blueprint §1 already says the product is "Refract".)
+
+---
+
+## 8 — What is NOT decided
 
 Open. Do not let a future session assume answers.
 
-1. **Approve-then-refactor, or refactor-then-review?**
-   `monitora` leans toward an agent that acts and shows you the result.
-   **NN#16** ("never auto-apply a correction without explicit Accept") requires asking first.
-   These produce very different products. *Founder asked, not yet answered.*
-   §6 carries a standing recommendation (assistant that batches); it is not a decision.
+1. **Approve-then-refactor, or refactor-then-review?** STILL THE ONE OPEN HINGE.
+   Working lean (§7.4/§7.5): **assistant-first** — you press Apply/Clean — with an
+   **auto-clean toggle** visible so it can become gardener by the user's choice. Keeps
+   **NN#16** intact. Founder has not locked which of the two is the *star* of the app.
 2. **What triggers a refactor?** Repo connect · schedule · a button · every push.
 3. **What is the home screen's one verb?** Today the web app has none.
 4. **What does the trend line measure?** (See 5.2 — debt vs. confidence.)
@@ -300,7 +393,7 @@ Open. Do not let a future session assume answers.
 
 ---
 
-## 8 — The test to keep using
+## 9 — The test to keep using
 
 > Someone built an app with Lovable. It is on GitHub. They have never opened a pull request.
 > **How many actions, and how long, until Refract makes something about their code
@@ -311,7 +404,7 @@ That number is the product metric this whole session was about.
 
 ---
 
-## 9 — Sources (retrieved 2026-09-10)
+## 10 — Sources (retrieved 2026-09-10)
 
 - Gartner Peer Insights — [Technical Debt Management Tools 2026](https://www.gartner.com/reviews/market/technical-debt-management-tools)
 - Zylos Research — [Technical Debt Management: Strategy, Measurement, AI-Powered Solutions 2026](https://zylos.ai/research/2026-02-07-technical-debt/)
@@ -326,4 +419,4 @@ That number is the product metric this whole session was about.
 
 ---
 
-*End of working memory. Nothing here is decided. §7 is the agenda.*
+*End of working memory. Little here is locked. §8 is the open agenda.*
